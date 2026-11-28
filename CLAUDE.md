@@ -34,3 +34,4 @@ Métrique : gain relatif de WER par rapport à E1. Objectifs : ≥ 10 % bruité,
 7. Jamais de jeton ni de secret dans le code, Git ou les logs. Aucun audio dans Git. Dataset Hugging Face toujours privé.
 8. Une décision prise = une ligne dans DECISIONS_INDEX.md + son détail dans DECISIONS.md. Mettre à jour ETAT.md en fin de session. Un document change dans le même commit que le code qu'il décrit.
 9. Chaque rendu se termine par « ce que je n'ai pas vérifié ».
+10. En cas de doute sur une contrainte, vérifier l'Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives »), pas le cahier des charges (D030).
