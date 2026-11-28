@@ -146,3 +146,12 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Date :** 28/11/2026. **Statut :** en vigueur.
 - **Choix :** journal des décisions + index + `ETAT.md` ; `CLAUDE.md` court ; empreintes SHA-256 des jeux de test avant E1 ; intervalles de confiance par rééchantillonnage ; tableau qualité/coût ; demander la grille de notation et la règle de l'ENSAM sur l'IA. Bonus : analyse fine du code-switching, jeu de test « maison » caché, plusieurs graines.
 - **Points du guide dépassés :** « pas d'interface » (remplacé par la directive Human-in-the-Loop) ; « jetons dans les Secrets Kaggle » (remplacé par D021).
+
+## D028 — Empreintes des jeux d'évaluation, intervalles de confiance, tableau qualité/coût
+- **Date :** 28/11/2026. **Statut :** en vigueur. Met en œuvre trois points de D027.
+- **Empreintes :** un manifeste par jeu d'évaluation dans `eval/manifests/` (tests propres, 4 tests bruités, 4 validations bruitées) : index, durée, SHA-256 de l'audio (échantillons PCM 16 bits décodés), SHA-256 du texte ; `empreintes.tsv` donne l'empreinte globale de chaque jeu. Créés une fois par `scripts/build_manifests.py` ; `scripts/fetch_data.py` les vérifie à chaque session et s'arrête si un jeu a changé.
+- **Texte en empreinte, pas en clair :** le dépôt est public ; les licences de Casablanca (CC BY-NC-ND) et de MoulSot (non déclarée) interdisent de republier les transcriptions.
+- **Intervalles de confiance :** IC à 95 % du WER et du CER par bootstrap sur les extraits (1 000 tirages, graine fixe) ; gain relatif entre deux modèles par bootstrap apparié (mêmes extraits tirés pour les deux). Bornes enregistrées dans MLflow (`<jeu>/wer_ci_low`, `<jeu>/wer_ci_high`, idem CER).
+- **Qualité/coût :** chaque run enregistre `cost/params_trained`, `cost/params_total`, `cost/params_trained_pct`, `cost/train_seconds`, `cost/eval_seconds`, `cost/gpu_peak_gb` (E0 : 0 paramètre entraîné).
+- **Pourquoi :** un écart de WER sans intervalle ne dit pas s'il est réel ; un jeu de test modifié en silence fausserait toutes les comparaisons (règle 4 de CLAUDE.md) ; le tableau qualité/coût est demandé par le guide (D027).
+- **Reste à faire :** créer les manifestes (un lancement Kaggle CPU) ; brancher `paired_gain_ci` dans la comparaison des runs quand E1 existera.
