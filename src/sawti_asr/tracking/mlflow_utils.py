@@ -11,12 +11,12 @@ from __future__ import annotations
 import logging
 import os
 
-import mlflow
-
 log = logging.getLogger(__name__)
 
 
 def setup_mlflow(experiment: str) -> None:
+    import mlflow  # importé ici : le reste du module (coûts) marche sans mlflow
+
     uri = os.environ.get("MLFLOW_TRACKING_URI")
     if uri:
         mlflow.set_tracking_uri(uri)
@@ -36,3 +36,62 @@ def flatten(d: dict, prefix: str = "") -> dict[str, str]:
         else:
             out[key] = str(v)[:250]  # limite de taille d'un paramètre MLflow
     return out
+
+
+# ---------------------------------------------------------------- qualité / coût
+def count_parameters(model) -> tuple[int, int]:
+    """(paramètres entraînables, paramètres au total) d'un modèle PyTorch."""
+    total = sum(p.numel() for p in model.parameters())
+    trainable = sum(p.numel() for p in model.parameters() if p.requires_grad)
+    return trainable, total
+
+
+def gpu_peak_memory_gb() -> float:
+    """Mémoire GPU maximale allouée depuis le dernier reset (0 sans GPU)."""
+    try:
+        import torch
+    except ImportError:
+        return 0.0
+    if not torch.cuda.is_available():
+        return 0.0
+    return torch.cuda.max_memory_allocated() / 1024 ** 3
+
+
+def reset_gpu_peak_memory() -> None:
+    try:
+        import torch
+    except ImportError:
+        return
+    if torch.cuda.is_available():
+        torch.cuda.reset_peak_memory_stats()
+
+
+def cost_metrics(model, trained: bool, train_seconds: float = 0.0,
+                 eval_seconds: float = 0.0, gpu_peak_gb: float | None = None) -> dict[str, float]:
+    """Colonnes « coût » du tableau qualité/coût d'un run.
+
+    `trained=False` (E0, zero-shot) : aucun paramètre n'a été entraîné, même si
+    PyTorch les marque entraînables par défaut.
+    """
+    trainable, total = count_parameters(model)
+    if not trained:
+        trainable = 0
+    return {
+        "cost/params_trained": float(trainable),
+        "cost/params_total": float(total),
+        "cost/params_trained_pct": 100.0 * trainable / total if total else 0.0,
+        "cost/train_seconds": float(train_seconds),
+        "cost/eval_seconds": float(eval_seconds),
+        "cost/gpu_peak_gb": float(gpu_peak_memory_gb() if gpu_peak_gb is None else gpu_peak_gb),
+    }
+
+
+def log_cost(model, trained: bool, train_seconds: float = 0.0, eval_seconds: float = 0.0,
+             log_metrics=None) -> dict[str, float]:
+    """Enregistre les colonnes « coût » dans le run MLflow actif et les renvoie."""
+    m = cost_metrics(model, trained, train_seconds, eval_seconds)
+    if log_metrics is None:
+        import mlflow
+        log_metrics = mlflow.log_metrics
+    log_metrics(m)
+    return m
