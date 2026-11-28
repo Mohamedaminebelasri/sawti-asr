@@ -257,6 +257,10 @@ def build_dataset(cfg: dict, use_moulsot: bool = True, use_casablanca: bool = Tr
         # (Arabizi ou langue étrangère). Les jeux de test sont traités à part.
         train_ds = _drop_latin_only(train_ds, "train")
         val_ds = _drop_latin_only(val_ds, "validation")
+    if cfg.get("drop_misaligned_train", False):
+        # Retire de train/validation les transcriptions décalées. Jamais des tests.
+        train_ds = _drop_misaligned(train_ds, "train", cfg["misaligned"])
+        val_ds = _drop_misaligned(val_ds, "validation", cfg["misaligned"])
     dd["train"] = train_ds.shuffle(seed=cfg["seed"])
     dd["validation"] = val_ds
     _drop_latin_only_test(dd, cfg)
@@ -277,6 +281,22 @@ def _drop_latin_only(ds: Dataset, name: str) -> Dataset:
     # input_columns="text" : seule la colonne texte est lue, l'audio n'est pas décodé.
     kept = ds.filter(has_arabic, input_columns="text")
     log.info("%s : %d extraits sans lettre arabe retirés (%d -> %d)",
+             name, len(ds) - len(kept), len(ds), len(kept))
+    return kept
+
+
+def is_misaligned(text: str, duration: float, m: dict) -> bool:
+    """Transcription probablement décalée : trop de mots pour un audio court,
+    ou trop peu pour un audio long. Seuils : section misaligned de data.yaml."""
+    words = len((text or "").split())
+    return ((duration < m["short_audio_s"] and words >= m["min_words_short_audio"])
+            or (duration >= m["long_audio_s"] and words <= m["max_words_long_audio"]))
+
+
+def _drop_misaligned(ds: Dataset, name: str, m: dict) -> Dataset:
+    # Seules les colonnes texte et durée sont lues : l'audio n'est pas décodé.
+    kept = ds.filter(lambda t, d: not is_misaligned(t, d, m), input_columns=["text", "duration"])
+    log.info("%s : %d transcriptions décalées retirées (%d -> %d)",
              name, len(ds) - len(kept), len(ds), len(kept))
     return kept
 
