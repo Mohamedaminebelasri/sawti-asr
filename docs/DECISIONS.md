@@ -7,7 +7,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 ---
 
 ## D001 — Sujet, baseline et métrique
-- **Date :** 13/11/2026. **Statut :** en vigueur.
+- **Date :** 13/11/2026. **Statut :** en vigueur ; **objectifs chiffrés remplacés par D034**.
 - **Choix :** projet n° 6 de la liste du prof (« Sawti-ASR-FineTuner & Data-Augmenter »). Baseline imposée : full fine-tuning de Whisper sans augmentation ni PEFT. Métrique : gain relatif de WER = (WER_E1 − WER_modèle) / WER_E1.
 - **Objectifs (cahier des charges) :** gain ≥ 10 % sur le bruité (visé 20 %), ≥ 5 % sur le code-switching (visé 10 %), perte ≤ 1 point de WER sur le propre.
 - **Source :** fiche du prof (fichier Excel, projet 6), cahier des charges.
@@ -19,7 +19,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Rejeté :** tout en arabe (il faudrait translittérer le français de ≈ 3 400 extraits MoulSot) ; Arabizi.
 
 ## D003 — Modèle
-- **Date :** 13/11/2026. **Statut :** en vigueur.
+- **Date :** 13/11/2026. **Statut :** en vigueur ; complétée par D033 (whisper-small après E0–E4).
 - **Choix :** `openai/whisper-base` (74 M). Secours : whisper-tiny.
 - **Pourquoi :** GPU gratuits (T4 16 Go, quota limité) ; même modèle de E0 à E5 pour des comparaisons justes.
 - **Rejeté :** whisper-small (≈ 3 fois plus lent) ; medium/large (hors budget).
@@ -153,6 +153,13 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Texte en empreinte, pas en clair :** le dépôt est public ; les licences de Casablanca (CC BY-NC-ND) et de MoulSot (non déclarée) interdisent de republier les transcriptions.
 - **Intervalles de confiance :** IC à 95 % du WER et du CER par bootstrap sur les extraits (1 000 tirages, graine fixe) ; gain relatif entre deux modèles par bootstrap apparié (mêmes extraits tirés pour les deux). Bornes enregistrées dans MLflow (`<jeu>/wer_ci_low`, `<jeu>/wer_ci_high`, idem CER).
 - **Qualité/coût :** chaque run enregistre `cost/params_trained`, `cost/params_total`, `cost/params_trained_pct`, `cost/train_seconds`, `cost/eval_seconds`, `cost/gpu_peak_gb` (E0 : 0 paramètre entraîné).
+- **Coûts en argent :**
+
+  | Poste | Coût | Pour quoi |
+  |---|---|---|
+  | Kaggle (GPU T4) | 0 $ | E0–E4 (D032) |
+  | Colab Pro, un mois, acheté en S12 | 10 $ | Whisper small (D032, D033) |
+
 - **Pourquoi :** un écart de WER sans intervalle ne dit pas s'il est réel ; un jeu de test modifié en silence fausserait toutes les comparaisons (règle 4 de CLAUDE.md) ; le tableau qualité/coût est demandé par le guide (D027).
 - **Reste à faire :** créer les manifestes (un lancement Kaggle CPU) ; brancher `paired_gain_ci` dans la comparaison des runs quand E1 existera.
 
@@ -162,3 +169,31 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Auto-imposé (révisable avec l'accord d'Amine) :** Whisper-base (D003), T4 et GPU gratuits, seuils 10 % / 5 % / 1 point (D001), hyperparamètres (D004), planning (D026).
 - **Bonus :** Whisper small en semaine 12, si le temps le permet.
 - **En cas de doute sur une contrainte :** vérifier l'Excel, pas le cahier des charges.
+
+## D031 — On garde Whisper
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** Whisper reste le modèle du projet.
+- **Pourquoi :** il écrit l'arabe et le latin dans un seul modèle (code-switching), contrairement aux wav2vec2 Darija qui écrivent seulement en arabe ; LoRA/PEFT est classique sur Whisper ; E0 est déjà fait.
+- **Rejeté :** wav2vec2 Darija (arabe seul).
+
+## D032 — GPU
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** Kaggle gratuit pour E0–E4 (automatisé par l'API). Colab Pro (10 $, un mois, acheté en S12) pour Whisper small. Sur Colab, Amine lance les notebooks à la main.
+
+## D033 — Taille du modèle
+- **Date :** 28/11/2026. **Statut :** en vigueur. Complète D003.
+- **Choix :** Whisper-base pour E0–E4. Ensuite, Whisper small sur E0 + la meilleure configuration, pour mesurer l'effet de la taille.
+
+## D034 — Pas de seuils de gain
+- **Date :** 28/11/2026. **Statut :** en vigueur. Remplace les objectifs chiffrés de D001.
+- **Choix :** on retire les seuils 10 % / 5 % / 1 point du cahier des charges. On rapporte le gain relatif réel de WER avec son intervalle de confiance (D028).
+- **Pourquoi :** l'Excel du prof demande de maximiser le gain, sans seuil (D030).
+- **Attention :** la règle de sélection D025 (≤ 1 point de perte sur la validation propre) reste en place : c'est une règle de sélection, pas un objectif.
+
+## D035 — Modules LoRA
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** LoRA reste sur `q_proj` et `v_proj` (D004). Bonus : test sur `q_proj`, `k_proj`, `v_proj`, `out_proj` (q, k, v, o).
+
+## D036 — Corrections pour le rapport
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** planning réel jusqu'en S13 (au lieu de 16 semaines, D026) ; Human-in-the-Loop obligatoire selon la feuille « Directives » (au lieu de « pas d'interface », D027).
