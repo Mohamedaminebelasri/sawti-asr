@@ -17,7 +17,7 @@ from transformers import WhisperForConditionalGeneration, WhisperProcessor
 
 from sawti_asr.config import load_config, set_seed
 from sawti_asr.evaluate.metrics import compute_metrics
-from sawti_asr.tracking.mlflow_utils import flatten, setup_mlflow
+from sawti_asr.tracking.mlflow_utils import flatten, log_cost, reset_gpu_peak_memory, setup_mlflow
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 
@@ -83,23 +83,31 @@ def main():
         mlflow.set_tags({"experiment_id": "E0", "model": name, "device": device})
         mlflow.log_params(flatten(cfg))
         rows = []
+        reset_gpu_peak_memory()
+        eval_total = 0.0
         for split, ds in test_sets.items():
             n = cfg["eval"]["max_samples"]
             if n:
                 ds = ds.select(range(min(n, len(ds))))
             t0 = time.time()
             preds = transcribe(ds, model, processor, cfg, device, dtype)
-            m = compute_metrics(ds["text"], preds, cfg["text"])
-            m["seconds"] = time.time() - t0
-            logging.info("%s : WER=%.3f CER=%.3f (n=%d)", split, m["wer"], m["cer"], m["n"])
-            mlflow.log_metrics({f"{split}/wer": m["wer"], f"{split}/cer": m["cer"],
-                                f"{split}/seconds": m["seconds"]})
+            m = {}
+            m["seconds"] = time.time() - t0  # durée de transcription seule
+            eval_total += m["seconds"]
+            # WER/CER + IC à 95 % (bootstrap sur les extraits, 1 000 tirages, graine fixe)
+            m.update(compute_metrics(ds["text"], preds, cfg["text"], with_ci=True))
+            logging.info("%s : WER=%.3f [%.3f ; %.3f] CER=%.3f (n=%d)", split, m["wer"],
+                         m["wer_ci_low"], m["wer_ci_high"], m["cer"], m["n"])
+            mlflow.log_metrics({f"{split}/{k}": m[k] for k in (
+                "wer", "wer_ci_low", "wer_ci_high", "cer", "cer_ci_low", "cer_ci_high", "seconds")})
             rows.append({"split": split, **m})
             pred_file = out_dir / f"{short}_{split}_predictions.csv"
             pd.DataFrame({"reference": ds["text"], "prediction": preds}).to_csv(
                 pred_file, index=False)
             mlflow.log_artifact(str(pred_file), artifact_path="predictions")
 
+        # Tableau qualité/coût : E0 n'entraîne rien (0 paramètre entraîné, 0 s d'entraînement).
+        log_cost(model, trained=False, train_seconds=0.0, eval_seconds=eval_total)
         table = out_dir / f"{short}_metrics.csv"
         pd.DataFrame(rows).to_csv(table, index=False)
         mlflow.log_artifact(str(table))
