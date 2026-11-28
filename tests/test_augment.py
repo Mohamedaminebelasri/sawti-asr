@@ -1,0 +1,142 @@
+"""Augmentation du train : audio synthétique, ni GPU ni téléchargement."""
+import numpy as np
+import pytest
+
+pytest.importorskip("audiomentations")
+
+from sawti_asr.augment.augmenter import Augmenter, build_augmenter, esc50_fold  # noqa: E402
+from sawti_asr.augment.noise_bank import NoiseClip, load_esc50  # noqa: E402
+from sawti_asr.config import load_config  # noqa: E402
+
+SR = 16000
+
+
+def _speech(seconds=2.0, seed=0):
+    """Pseudo-parole : sinusoïdes modulées, amplitude raisonnable."""
+    t = np.arange(int(seconds * SR)) / SR
+    rng = np.random.default_rng(seed)
+    y = sum(np.sin(2 * np.pi * f * t) for f in rng.uniform(150, 1200, 4))
+    return (0.1 * y * (0.6 + 0.4 * np.sin(2 * np.pi * 3 * t))).astype(np.float32)
+
+
+def _noises(folds=(1, 2, 3, 4), per_fold=3):
+    rng = np.random.default_rng(1)
+    return [NoiseClip((0.05 * rng.standard_normal(SR * 5)).astype(np.float32), "bruit",
+                      f"{f}-{1000 + i}-A-0.wav") for f in folds for i in range(per_fold)]
+
+
+def _cfg(**probs):
+    cfg = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml")
+    for name in ("speed", "pitch", "noise"):
+        cfg["augment"][name]["prob"] = probs.get(name, 0.0)
+    return cfg
+
+
+def test_config_charge_et_folds_sans_fold_de_test():
+    cfg = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml")
+    assert cfg["noise"]["test_fold"] not in cfg["augment"]["noise"]["folds"]
+
+
+def test_duree_coherente_avec_la_vitesse():
+    cfg = _cfg(speed=1.0, pitch=1.0)
+    aug = build_augmenter(cfg, "train", noises=_noises())
+    x = _speech(2.0)
+    for _ in range(5):
+        y = aug.augment_audio(x)
+        rate = aug.last["speed_rate"]
+        assert 0.9 <= rate <= 1.1
+        assert "pitch_semitones" in aug.last
+        assert abs(len(y) - len(x) / rate) <= 0.02 * len(x)  # ±2 %
+        assert np.isfinite(y).all() and np.abs(y).max() <= 1.0
+
+
+def test_pitch_seul_garde_la_duree():
+    aug = build_augmenter(_cfg(pitch=1.0), "train", noises=_noises())
+    x = _speech(1.5)
+    y = aug.augment_audio(x)
+    assert len(y) == len(x)
+
+
+def test_snr_proche_de_la_cible():
+    aug = build_augmenter(_cfg(noise=1.0), "train", noises=_noises())
+    x = _speech(2.0)
+    for _ in range(10):
+        y = aug.augment_audio(x)
+        cible = aug.last["snr_db"]
+        assert 0 <= cible <= 20
+        bruit = y - x  # pas de normalisation ici : le mélange reste sous 1
+        mesure = 10 * np.log10(np.mean(x ** 2) / np.mean(bruit ** 2))
+        assert abs(mesure - cible) < 0.5
+
+
+def test_fold_5_jamais_utilise(tmp_path):
+    # Faux ESC-50 sur disque : 2 fichiers par fold 1 à 5.
+    sf = pytest.importorskip("soundfile")
+    pytest.importorskip("librosa")
+    (tmp_path / "audio").mkdir()
+    (tmp_path / "meta").mkdir()
+    rows = ["filename,fold,target,category,esc10,src_file,take"]
+    rng = np.random.default_rng(2)
+    for fold in range(1, 6):
+        for i in range(2):
+            name = f"{fold}-{100 + i}-A-0.wav"
+            sf.write(tmp_path / "audio" / name, 0.1 * rng.standard_normal(SR), SR)
+            rows.append(f"{name},{fold},0,bruit,False,{100 + i},A")
+    (tmp_path / "meta" / "esc50.csv").write_text("\n".join(rows) + "\n")
+
+    cfg = _cfg(noise=1.0)
+    cfg["noise"]["esc50_dir"] = str(tmp_path)
+    aug = build_augmenter(cfg, "train")
+    assert {esc50_fold(c.filename) for c in aug.noises} == {1, 2, 3, 4}
+    for _ in range(50):
+        aug.augment_audio(_speech(0.5))
+        assert esc50_fold(aug.last["noise_file"]) != 5
+
+    # Garde-fous : fold 5 dans la config, ou bruit du fold 5 fourni directement.
+    cfg["augment"]["noise"]["folds"] = [1, 5]
+    with pytest.raises(ValueError):
+        build_augmenter(cfg, "train")
+    with pytest.raises(ValueError):
+        Augmenter(cfg["augment"], noises=load_esc50(tmp_path, folds=[5]), test_fold=5)
+
+
+def test_enabled_false_ne_modifie_rien():
+    cfg = _cfg(speed=1.0, pitch=1.0, noise=1.0)
+    cfg["augment"]["enabled"] = False
+    aug = build_augmenter(cfg, "train", noises=_noises())
+    x = _speech(1.0)
+    assert np.array_equal(aug.augment_audio(x), x)
+    feats = np.random.default_rng(3).standard_normal((80, 3000)).astype(np.float32)
+    assert np.array_equal(aug.spec_augment(feats, 100), feats)
+
+
+def test_hors_train_ne_modifie_rien():
+    cfg = _cfg(speed=1.0, pitch=1.0, noise=1.0)
+    x = _speech(1.0)
+    feats = np.ones((80, 3000), dtype=np.float32)
+    for split in ("validation", "test_clean_doda", "test_moulsot"):
+        aug = build_augmenter(cfg, split, noises=_noises())
+        assert np.array_equal(aug.augment_audio(x), x)
+        assert np.array_equal(aug.spec_augment(feats, 100), feats)
+
+
+def test_spec_augment_masque_dans_la_partie_parlee():
+    aug = build_augmenter(_cfg(), "train", noises=_noises())
+    feats = np.ones((80, 3000), dtype=np.float32)
+    out = aug.spec_augment(feats, n_frames=200)
+    assert feats.min() == 1.0  # l'entrée n'est pas modifiée
+    assert out.shape == feats.shape
+    assert (out[:, 200:] == 1.0).sum() >= (out.shape[0] - 2 * 27) * 2800  # remplissage intact hors masques fréquence
+    for kind, start, width in aug.last["spec_masks"]:
+        if kind == "t":
+            assert width <= 20 and start + width <= 200  # 10 % de 200 trames
+        else:
+            assert width <= 27 and start + width <= 80
+
+
+def test_spec_augment_torch():
+    torch = pytest.importorskip("torch")
+    aug = build_augmenter(_cfg(), "train", noises=_noises())
+    feats = torch.ones(1, 80, 3000)
+    out = aug.spec_augment(feats, n_frames=300)
+    assert out.shape == feats.shape and feats.min().item() == 1.0
