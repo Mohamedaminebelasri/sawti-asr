@@ -1,0 +1,31 @@
+# Index des décisions (détail dans DECISIONS.md)
+
+| N° | Titre | Statut |
+|---|---|---|
+| D001 | Sujet, baseline et métrique | en vigueur |
+| D002 | Convention d'écriture (arabe + français latin, pas d'Arabizi) | en vigueur, à confirmer |
+| D003 | Modèle whisper-base | en vigueur |
+| D004 | Hyperparamètres de départ | en vigueur |
+| D005 | Plan d'expériences E0-E5 et priorités | en vigueur |
+| D006 | Sources de données et rejets | en vigueur |
+| D007 | Langue forcée « ar » | en vigueur |
+| D008 | Prétraitement audio | en vigueur |
+| D009 | Normalisation du texte | en vigueur |
+| D010 | Découpage par locuteur et par chaîne | en vigueur |
+| D011 | Filtre latin seul (train/val) | en vigueur |
+| D012 | Retrait du latin seul dans test_moulsot | en vigueur |
+| D013 | Test code-switching = MoulSot arabe + latin | en vigueur |
+| D014 | Casablanca en test externe | en vigueur |
+| D015 | Jeux de test bruités | en vigueur (corrigée par D016) |
+| D016 | Correction du bug de silence dans le bruit | en vigueur |
+| D017 | Validation bruitée | en vigueur |
+| D018 | Filtre des transcriptions décalées | en vigueur |
+| D019 | Défauts de données gardés et documentés | en vigueur |
+| D020 | Réglages de l'augmentation | en vigueur |
+| D021 | Infrastructure | en vigueur |
+| D022 | Sessions Claude Code parallèles | en vigueur |
+| D023 | Durée d'entraînement (early stopping) | en vigueur |
+| D024 | Anti-répétition au décodage | en vigueur |
+| D025 | Sélection du modèle (validation, jamais le test) | en vigueur |
+| D026 | Planning et livrables | en vigueur |
+| D027 | Adoption du guide « nouveau projet » | en vigueur |
