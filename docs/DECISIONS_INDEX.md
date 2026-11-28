@@ -29,3 +29,4 @@
 | D025 | Sélection du modèle (validation, jamais le test) | en vigueur |
 | D026 | Planning et livrables | en vigueur |
 | D027 | Adoption du guide « nouveau projet » | en vigueur |
+| D028 | Empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût | en vigueur |
