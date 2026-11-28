@@ -9,12 +9,14 @@
 - Notebook `sawti-preview` : 5 exemples augmentés à écouter.
 - E0 (whisper-base zero-shot), run MLflow `E0_whisper-base` (commit 58899de) : WER propre 1,336 ; 20 dB 1,376 ; 10 dB 1,658 ; 5 dB 1,842 ; 0 dB 2,070 ; CS 1,405 ; spontané 1,189 ; externe 1,461. **Partie bruitée à relancer** (D016).
 - Notebook d'écoute `sawti-ecoute` : 0 fuite, 0 latin seul ; bug de silence trouvé et corrigé (D016).
-- Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028). 40 tests passent.
-- Journal des décisions D001 à D028.
+- Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
+- Journal des décisions D001 à D028 et D030 (D029 réservé au gel des versions, pas encore écrit).
 
 ## En cours
-- Créer les manifestes d'empreintes (`scripts/build_manifests.py`, un lancement Kaggle CPU), puis les commiter.
-- Relance d'E0 sur GPU, une seule fois, avec les empreintes, les IC et le tableau qualité/coût (lancement 2).
+- Relance d'E0 sur GPU (lancement 2, sawti-run version 15, commit c0f7093) : en cours, avec les empreintes, les IC et le tableau qualité/coût.
+
+## Contraintes (D030)
+- Seul l'Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives ») est obligatoire. Le cahier des charges (généré par Claude) est un document de travail. Whisper-base, T4, seuils 10 % / 5 % / 1 point, hyperparamètres et planning sont auto-imposés, révisables avec l'accord d'Amine. Whisper small : bonus semaine 12 si temps.
 
 ## Bloqué / en attente
 - Réponse des encadrants : mots français en latin ? ampleur du Human-in-the-Loop ? grille de notation ? règle de l'ENSAM sur l'IA ?
