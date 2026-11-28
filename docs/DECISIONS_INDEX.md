@@ -30,3 +30,4 @@
 | D026 | Planning et livrables | en vigueur |
 | D027 | Adoption du guide « nouveau projet » | en vigueur |
 | D028 | Empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût | en vigueur |
+| D030 | Source des contraintes : seul l'Excel du prof est obligatoire | en vigueur |
