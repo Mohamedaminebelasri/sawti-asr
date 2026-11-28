@@ -6,6 +6,7 @@ max_duration_s: 30.0          # fenêtre d'entrée de Whisper
 paths:
   processed: data/processed   # DatasetDict préparé
   noisy_test: data/test_noisy # jeux de test bruités figés
+  noisy_validation: data/validation_noisy  # validation bruitée figée (folds 1-4)
   results: results
 
 hub:
