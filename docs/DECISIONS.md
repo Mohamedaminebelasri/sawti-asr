@@ -155,3 +155,10 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Qualité/coût :** chaque run enregistre `cost/params_trained`, `cost/params_total`, `cost/params_trained_pct`, `cost/train_seconds`, `cost/eval_seconds`, `cost/gpu_peak_gb` (E0 : 0 paramètre entraîné).
 - **Pourquoi :** un écart de WER sans intervalle ne dit pas s'il est réel ; un jeu de test modifié en silence fausserait toutes les comparaisons (règle 4 de CLAUDE.md) ; le tableau qualité/coût est demandé par le guide (D027).
 - **Reste à faire :** créer les manifestes (un lancement Kaggle CPU) ; brancher `paired_gain_ci` dans la comparaison des runs quand E1 existera.
+
+## D030 — Source des contraintes
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** seul le fichier Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives ») est obligatoire. Le cahier des charges a été généré par Claude : c'est un document de travail, pas une contrainte.
+- **Auto-imposé (révisable avec l'accord d'Amine) :** Whisper-base (D003), T4 et GPU gratuits, seuils 10 % / 5 % / 1 point (D001), hyperparamètres (D004), planning (D026).
+- **Bonus :** Whisper small en semaine 12, si le temps le permet.
+- **En cas de doute sur une contrainte :** vérifier l'Excel, pas le cahier des charges.
