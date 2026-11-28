@@ -8,6 +8,7 @@ paths:
   noisy_test: data/test_noisy # jeux de test bruités figés
   noisy_validation: data/validation_noisy  # validation bruitée figée (folds 1-4)
   results: results
+  manifests: eval/manifests   # empreintes des jeux d'évaluation (versionnées)
 
 hub:
   push: false                 # ou option --push-hub de scripts/prepare_data.py
