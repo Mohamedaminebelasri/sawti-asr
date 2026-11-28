@@ -6,6 +6,7 @@ datasets>=2.20,<4.0      # datasets 4.x change le décodage audio (torchcodec)
 accelerate>=0.33
 huggingface_hub>=0.24
 librosa>=0.10
+audiomentations>=0.40      # augmentation du train (vitesse, pitch)
 soundfile>=0.12
 jiwer>=3.0
 mlflow>=2.14
