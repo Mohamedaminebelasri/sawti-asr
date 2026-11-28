@@ -1,0 +1,148 @@
+# Journal des décisions — Sawti-ASR
+
+Une décision = contexte, choix, pourquoi (mesure ou source), options rejetées, date, statut.
+Index court : `docs/DECISIONS_INDEX.md`. Ajouter les nouvelles décisions à la fin (D028, D029…).
+Une décision remplacée n'est pas effacée : elle passe en statut « remplacée par Dxxx ».
+
+---
+
+## D001 — Sujet, baseline et métrique
+- **Date :** 13/11/2026. **Statut :** en vigueur.
+- **Choix :** projet n° 6 de la liste du prof (« Sawti-ASR-FineTuner & Data-Augmenter »). Baseline imposée : full fine-tuning de Whisper sans augmentation ni PEFT. Métrique : gain relatif de WER = (WER_E1 − WER_modèle) / WER_E1.
+- **Objectifs (cahier des charges) :** gain ≥ 10 % sur le bruité (visé 20 %), ≥ 5 % sur le code-switching (visé 10 %), perte ≤ 1 point de WER sur le propre.
+- **Source :** fiche du prof (fichier Excel, projet 6), cahier des charges.
+
+## D002 — Convention d'écriture
+- **Date :** 24/11/2026. **Statut :** en vigueur, **à confirmer par les encadrants** (mots français).
+- **Choix :** Darija en alphabet arabe ; mots français en lettres latines ; pas d'Arabizi.
+- **Pourquoi :** le projet 1 de la même fiche dit que l'Arabizi « pollue l'entraînement des futurs modèles ASR » ; 85,5 % du train est déjà en arabe seul et 13,1 % en arabe + latin (analyse Kaggle) : aucune conversion à faire.
+- **Rejeté :** tout en arabe (il faudrait translittérer le français de ≈ 3 400 extraits MoulSot) ; Arabizi.
+
+## D003 — Modèle
+- **Date :** 13/11/2026. **Statut :** en vigueur.
+- **Choix :** `openai/whisper-base` (74 M). Secours : whisper-tiny.
+- **Pourquoi :** GPU gratuits (T4 16 Go, quota limité) ; même modèle de E0 à E5 pour des comparaisons justes.
+- **Rejeté :** whisper-small (≈ 3 fois plus lent) ; medium/large (hors budget).
+
+## D004 — Hyperparamètres de départ
+- **Date :** 13/11/2026. **Statut :** en vigueur.
+- **Choix :** LoRA sur `q_proj`, `v_proj`, r = 16 (tests 8 et 32), alpha = 32, dropout = 0,05, lr = 1e-3 ; full FT lr = 1e-5 ; batch effectif 16 ; fp16 ; gradient checkpointing ; checkpoint toutes les 200 étapes.
+- **Source :** cahier des charges, tableau 5.1. Peu de recherche d'hyperparamètres (temps, GPU).
+
+## D005 — Plan d'expériences
+- **Date :** 13/11/2026, révisée le 28/11/2026. **Statut :** en vigueur.
+- **Choix :** E0 zero-shot ; E1 full FT sans augmentation (baseline) ; E3 LoRA sans augmentation ; E4 LoRA + augmentation r = 16 : **indispensables**. E2 full FT + augmentation : **bonus prioritaire**. E4 r = 8 et 32, E5 (dosage du bruit) : bonus.
+- **Pourquoi :** 2 semaines de travail réel avant le rendu (semaine 13). Ordre de coupe en cas de retard : E5 → E4 r = 8/32 → E2 ; jamais E0, E1, E3, E4 r = 16.
+
+## D006 — Sources de données
+- **Date :** 23/11/2026. **Statut :** en vigueur.
+- **Choix :** DODa (atlasia, MIT, ≈ 9 h 46, 7 locuteurs) : train + test propre. MoulSot-Full (atlasia, ≈ 20 h prises sur ≈ 80 h, transcriptions Gemini, pas de licence déclarée) : train + tests spontané et code-switching. Casablanca-Maroc (UBC-NLP, CC BY-NC-ND, validation + test publiés) : test externe uniquement. ESC-50 (CC BY-NC 3.0) : bruits.
+- **Rejeté :** corpus Sawti (jamais reçu) ; NOISEX-92 (plus distribué officiellement, copie au statut juridique incertain) ; MGB-5 (sur demande ELRA) ; DVoice (licence non vérifiée) ; MDVC (non publié) ; Common Voice (pas de Darija).
+- **Source :** rapport de recherche « DATASET DE PROJET.pdf ».
+
+## D007 — Langue forcée « ar »
+- **Date :** 25/11/2026. **Statut :** en vigueur.
+- **Choix :** `language="ar"` pour toutes les expériences.
+- **Pourquoi :** pas de code Darija dans Whisper ; la détection automatique risque de basculer en français ou de traduire. En E0, Whisper écrit le français en arabe (3 extraits CS sur 194 contiennent du latin) : le fine-tuning doit apprendre la convention D002.
+- **Plan B (non activé) :** pas de langue forcée ou jeton spécial, avec accord.
+
+## D008 — Prétraitement audio
+- **Date :** 23/11/2026. **Statut :** en vigueur.
+- **Choix :** mono, 16 kHz, durée entre 0,3 et 30 s, fichiers vides ou corrompus retirés.
+- **Pourquoi :** format et fenêtre de Whisper.
+
+## D009 — Normalisation du texte
+- **Date :** 23/11/2026. **Statut :** en vigueur.
+- **Choix :** appliquée aux références ET aux prédictions : diacritiques retirés, alef unifié (أ إ آ ٱ → ا), ڭ et گ → ݣ, ponctuation retirée, latin en minuscules.
+- **Pourquoi :** mesurer les mots compris, pas des variantes d'écriture.
+
+## D010 — Découpage
+- **Date :** 23/11/2026. **Statut :** en vigueur.
+- **Choix :** DODa par locuteur : train F1, F3, M1, M2 ; validation F2 ; test F4 + M3 (table index → locuteur de la carte DODa, vérifiée : 2 000 en test, 731 en validation). MoulSot par chaîne : les 6 chaînes du test officiel sont exclues du train ; validation = chaînes avec crc32 % 20 == 0.
+- **Pourquoi :** aucune voix ni chaîne partagée entre entraînement et test.
+
+## D011 — Filtre « latin seul » sur train et validation
+- **Date :** 24/11/2026. **Statut :** en vigueur.
+- **Choix :** `drop_latin_only_train: true` : retire les extraits sans aucune lettre arabe (−372 train, −10 validation).
+- **Mesure :** analyse Kaggle : 1,4 % du train en latin seul (Arabizi, français, anglais, turc).
+
+## D012 — Retrait du latin seul dans test_moulsot
+- **Date :** 25/11/2026. **Statut :** en vigueur.
+- **Choix :** `drop_latin_only_test` : −9 extraits (1 962 → 1 953). Les autres tests n'en contenaient aucun.
+- **Pourquoi :** une référence en Arabizi ne peut pas être comparée à une sortie en arabe.
+
+## D013 — Jeu de test code-switching
+- **Date :** 23/11/2026. **Statut :** en vigueur.
+- **Choix :** `test_cs_moulsot` = extraits du test MoulSot contenant arabe ET latin (194, 0,43 h).
+- **Rejeté :** Casablanca comme test CS : 1 seul segment avec du latin (le français y est translittéré en arabe).
+- **Limite :** références Gemini, petite taille.
+
+## D014 — Casablanca en test externe
+- **Date :** 23/11/2026. **Statut :** en vigueur.
+- **Choix :** `test_casablanca_all` (2 090) gardé tel quel, transcrit par des humains. Limite documentée : français écrit en arabe, donc notre modèle est pénalisé ; on regarde surtout le CER.
+
+## D015 — Jeux de test bruités
+- **Date :** 23/11/2026, corrigée par D016. **Statut :** en vigueur.
+- **Choix :** test propre DODa + bruits ESC-50 du fold 5, SNR 20/10/5/0 dB, graine fixe, reconstruits à chaque session (pas sur le Hub).
+- **Pourquoi :** même contenu que le propre : toute baisse vient du bruit ; fold 5 jamais vu à l'entraînement.
+
+## D016 — Correction du bug de silence dans le bruit
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Constat :** 368 extraits bruités sur 8 000 à plus de 3 dB de la cible, dont 337 sans aucun bruit (clips ESC-50 terminés par du silence).
+- **Choix :** silence retiré au chargement (`librosa.effects.trim`, top_db = 60, clips < 0,5 s écartés) ; morceau trop faible refusé et retiré (20 essais, puis choix parmi les positions valables).
+- **Mesure :** sur 1 000 mélanges de test, 773 sans bruit avant, 0 après.
+- **Conséquence :** jeux bruités régénérés, partie bruitée d'E0 à relancer.
+
+## D017 — Validation bruitée
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** validation (1 361) + bruits ESC-50 folds 1 à 4 (jamais le 5), SNR 20/10/5/0, graine = seed + 1000. Reconstruite à chaque session.
+- **Pourquoi :** choisir le modèle « production » sur la robustesse sans toucher au test (D025).
+
+## D018 — Filtre des transcriptions décalées
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** `drop_misaligned_train: true` : retire de train/validation les extraits < 2 s avec ≥ 10 mots, ou ≥ 8 s avec ≤ 2 mots (−5 train, −1 validation). Les 11 cas des tests sont gardés.
+- **Limite :** critère prudent ; ≈ 360 extraits MoulSot au débit anormal mais moins extrême sont gardés.
+
+## D019 — Défauts de données gardés
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** garder les 13 paires de doublons de test_moulsot, les 768 extraits de moins d'1 s, la saturation de F1 (415 extraits), les 140 textes DODa communs entre train et test (voix différentes). Tous documentés comme limites.
+- **Mesure :** notebook d'écoute `sawti-ecoute` : 0 fuite audio train ↔ test, 0 latin seul restant.
+
+## D020 — Réglages de l'augmentation
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** bruit ESC-50 folds 1-4, p = 0,5, SNR uniforme 0-20 dB ; vitesse p = 0,3, ×0,9 à ×1,1 (TimeStretch) ; pitch p = 0,3, ±2 demi-tons ; SpecAugment 2 masques fréquence (F = 27) et 2 masques temps (≤ 0,5 s, ≤ 10 % de la parole), valeur 0 ; ordre vitesse → pitch → bruit ; train uniquement ; hasard différent à chaque époque et worker.
+- **Sources :** Ko et al. 2015 (vitesse 0,9/1,0/1,1) ; Park et al. 2019, politique LD (F = 27, 2 masques) ; Audiomentations (p = 0,5 par défaut) ; Pranida et al. 2025 (gains forts à faible SNR) ; « No Pitch Left Behind » 2023 (pitch et équilibre de genre : train DODa ≈ 7 000 phrases d'hommes contre 3 000 de femmes).
+- **Rejeté :** SNR 5-20 (prépare mal le 0 dB) ; 0-30 (bruit inaudible) ; vitesse ×0,8-1,2 ; time warping.
+
+## D021 — Infrastructure
+- **Date :** 23-24/11/2026. **Statut :** en vigueur.
+- **Choix :** GitHub public (code) ; DagsHub (serveur MLflow) ; Hugging Face, dataset PRIVÉ `BELASRI/sawti-asr-data` ; Kaggle piloté par Claude Code via l'API ; préparation des données sur CPU, GPU seulement pour E0 et les entraînements ; jetons dans un dataset Kaggle privé `sawti-secrets`.
+- **Rejeté :** MLflow sur Google Drive (Colab seulement) ou export manuel ; Secrets Kaggle (se détachent à chaque push par l'API, vérifié) ; dataset public (licences).
+
+## D022 — Sessions Claude Code parallèles
+- **Date :** 24/11/2026. **Statut :** en vigueur.
+- **Choix :** session « code » (src/, configs/, scripts/, tests/, docs/, README) et session « Kaggle » (kaggle/, lancements). Seule la session Kaggle lance des calculs. `git pull --rebase` avant chaque commit, un fichier par commit, jamais `git add .`, rien sans l'accord d'Amine.
+- **Pourquoi :** deux incidents (commits mélangés, versions Kaggle 7 et 8 lancées en même temps).
+
+## D023 — Durée d'entraînement
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** early stopping sur le WER de validation, 5 époques au maximum, arrêt après 2 évaluations sans progrès, meilleur checkpoint gardé ; même règle pour toutes les expériences.
+
+## D024 — Anti-répétition au décodage
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** pas de `repetition_penalty` ni `no_repeat_ngram_size`, SAUF si E1 a autant ou plus de prédictions en boucle qu'E0 (plus de 3 fois trop longues : 32 sur 2 000 sur le test propre). Dans ce cas : réglage pour toutes les expériences et E0 relancé.
+
+## D025 — Sélection du modèle
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** checkpoint = meilleur WER sur la validation propre ; modèle « production » = meilleur WER sur la validation bruitée, avec une perte ≤ 1 point sur la validation propre ; le test n'est mesuré qu'une fois, pour le rapport.
+- **Remplace :** une recommandation antérieure (choisir sur le test bruité), rejetée car le test deviendrait une partie de l'entraînement (Lones 2021, « How to avoid ML pitfalls »).
+
+## D026 — Planning et livrables
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** présentation et rendu complet en semaine 13 ; tout est prêt en fin de semaine 12. Semaine 11 : augmentation, entraînement, E1, E3, E4 r = 16. Semaine 12 : bonus, analyse, registre, `run_pipeline.py`, Human-in-the-Loop minimal + Docker, documentation, rapport et slides. Travail à deux, sans rôles fixes.
+- **Directives du prof (feuille Excel) :** documentation (README, docstrings, diagrammes) et Human-in-the-Loop (score de confiance, interface de correction, registre d'erreurs, conteneur) obligatoires.
+
+## D027 — Adoption du guide « nouveau projet » (Claude Fable)
+- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Choix :** journal des décisions + index + `ETAT.md` ; `CLAUDE.md` court ; empreintes SHA-256 des jeux de test avant E1 ; intervalles de confiance par rééchantillonnage ; tableau qualité/coût ; demander la grille de notation et la règle de l'ENSAM sur l'IA. Bonus : analyse fine du code-switching, jeu de test « maison » caché, plusieurs graines.
+- **Points du guide dépassés :** « pas d'interface » (remplacé par la directive Human-in-the-Loop) ; « jetons dans les Secrets Kaggle » (remplacé par D021).
