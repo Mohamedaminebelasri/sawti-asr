@@ -3,8 +3,9 @@
 À lancer au début de chaque session Kaggle/Colab, avant les expériences :
   python scripts/fetch_data.py
 1) data/processed absent -> rechargé depuis le Hub (dataset privé hub.repo_id).
-2) data/processed présent et data/test_noisy absent -> scripts/build_test_sets.py
-   (graine fixe : les jeux bruités sont identiques d'une session à l'autre).
+2) data/processed présent -> reconstruit ceux des jeux bruités qui manquent :
+   data/test_noisy (fold 5) et data/validation_noisy (folds 1-4), via
+   scripts/build_test_sets.py (graine fixe : identiques d'une session à l'autre).
 Ne fait rien de plus si le dataset n'est pas (encore) sur le Hub.
 """
 import argparse
@@ -13,6 +14,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from sawti_asr.augment.noisy_sets import NOISY_SETS, spec
 from sawti_asr.config import load_config
 from sawti_asr.data.hub import ensure_processed
 
@@ -30,13 +32,15 @@ def main():
     print("data/processed :", status)
     if status == "absent" or args.no_noisy:
         return
-    noisy = Path(cfg["paths"]["noisy_test"])
-    if noisy.exists():
-        print("data/test_noisy : local")
-        return
     script = Path(__file__).with_name("build_test_sets.py")
-    subprocess.run([sys.executable, str(script), "--configs", *args.configs], check=True)
-    print("data/test_noisy : reconstruit")
+    for which in NOISY_SETS:
+        noisy = Path(spec(cfg, which)["path"])
+        if noisy.exists():
+            print(f"{noisy} : local")
+            continue
+        subprocess.run([sys.executable, str(script), "--configs", *args.configs,
+                        "--only", which], check=True)
+        print(f"{noisy} : reconstruit")
 
 
 if __name__ == "__main__":
