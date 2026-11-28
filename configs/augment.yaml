@@ -1,0 +1,26 @@
+# Augmentation à la volée, appliquée UNIQUEMENT au train (jamais validation ni test).
+# Chargé après base.yaml et data.yaml. Le dossier ESC-50, le fold de test (5) et
+# min_rms viennent de la section noise: de data.yaml (une seule source de vérité).
+augment:
+  enabled: true                 # false = aucune augmentation (expériences sans augmentation)
+
+  speed:                        # vitesse sans changer le pitch (audiomentations.TimeStretch)
+    prob: 0.3
+    rate: [0.9, 1.1]            # 1.1 = 10 % plus rapide (durée / 1.1)
+
+  pitch:                        # transposition sans changer la durée (audiomentations.PitchShift)
+    prob: 0.3
+    semitones: [-2, 2]
+
+  noise:                        # bruit ESC-50 ajouté après vitesse et pitch
+    prob: 0.5
+    snr_db: [0, 20]             # SNR tiré uniformément dans cette plage
+    folds: [1, 2, 3, 4]         # JAMAIS le fold de test (noise.test_fold = 5)
+
+  spec_augment:                 # masques sur les features log-Mel (80 x 3000) de Whisper
+    enabled: true
+    n_freq_masks: 2
+    freq_mask_param: 27         # largeur max d'un masque en fréquence (bandes Mel)
+    n_time_masks: 2
+    time_mask_param: 50         # largeur max d'un masque en temps (trames de 10 ms = 0,5 s)
+    time_mask_max_frac: 0.1     # et au plus 10 % de la partie parlée (phrases courtes de DODa)
