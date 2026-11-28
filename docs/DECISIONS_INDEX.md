@@ -2,9 +2,9 @@
 
 | N° | Titre | Statut |
 |---|---|---|
-| D001 | Sujet, baseline et métrique | en vigueur |
+| D001 | Sujet, baseline et métrique | en vigueur (objectifs chiffrés remplacés par D034) |
 | D002 | Convention d'écriture (arabe + français latin, pas d'Arabizi) | en vigueur, à confirmer |
-| D003 | Modèle whisper-base | en vigueur |
+| D003 | Modèle whisper-base | en vigueur (complétée par D033) |
 | D004 | Hyperparamètres de départ | en vigueur |
 | D005 | Plan d'expériences E0-E5 et priorités | en vigueur |
 | D006 | Sources de données et rejets | en vigueur |
@@ -31,3 +31,9 @@
 | D027 | Adoption du guide « nouveau projet » | en vigueur |
 | D028 | Empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût | en vigueur |
 | D030 | Source des contraintes : seul l'Excel du prof est obligatoire | en vigueur |
+| D031 | On garde Whisper (arabe + latin dans un seul modèle) | en vigueur |
+| D032 | GPU : Kaggle gratuit pour E0–E4, Colab Pro 10 $ en S12 pour Whisper small | en vigueur |
+| D033 | Whisper-base pour E0–E4, puis Whisper small sur E0 + meilleure configuration | en vigueur |
+| D034 | Pas de seuils de gain : gain relatif réel avec IC (D025 inchangée) | en vigueur |
+| D035 | LoRA sur q_proj et v_proj ; bonus q, k, v, o | en vigueur |
+| D036 | Corrections pour le rapport (planning S13, HITL obligatoire) | en vigueur |
