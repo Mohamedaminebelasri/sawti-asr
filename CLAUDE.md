@@ -1,0 +1,36 @@
+# CLAUDE.md — Sawti-ASR
+
+## Le projet
+Pipeline ASR & MLOps pour la Darija marocaine et le code-switching français-arabe (projet 6, ENSAM Meknès, Pr. Hosni et Pr. Menaoui). Whisper-base, full fine-tuning (baseline E1) et LoRA, augmentation audio, évaluation WER/CER, MLflow sur DagsHub.
+Métrique : gain relatif de WER par rapport à E1. Objectifs : ≥ 10 % bruité, ≥ 5 % code-switching, ≤ 1 point de perte sur le propre.
+
+## À lire d'abord
+- `docs/ETAT.md` : où on en est.
+- `docs/DECISIONS_INDEX.md`, puis la décision utile dans `docs/DECISIONS.md`. Ne pas refaire une décision rejetée sans nouvelle mesure.
+
+## Dossiers
+| Dossier | Contenu |
+|---|---|
+| `src/sawti_asr/` | data, augment, evaluate, tracking, train, models |
+| `configs/` | base.yaml, data.yaml, augment.yaml, experiments/ |
+| `scripts/` | prepare_data, fetch_data, build_test_sets, run_e0, preview_augment |
+| `tests/` | tests rapides, sans GPU ni téléchargement |
+| `kaggle/` | lanceurs Kaggle (session Kaggle uniquement) |
+| `docs/` | DECISIONS, DECISIONS_INDEX, ETAT |
+
+## Commandes
+- Installer : `pip install -r requirements.txt && pip install -e .`
+- Tester : `pytest -q`
+- Données : `python scripts/fetch_data.py` (recharge depuis le Hub privé et reconstruit les jeux bruités)
+- E0 : `python scripts/run_e0.py --model openai/whisper-base`
+
+## Règles
+1. Répondre en français simple ; donner son niveau de confiance ; ne jamais deviner ni inventer un chiffre ; vérifier sur le disque, pas de mémoire.
+2. Rien sans l'accord d'Amine : pas de commit, pas de push, pas de lancement Kaggle, pas d'ajout non demandé. Prévenir avant une tâche longue.
+3. Sessions : « code » touche src/, configs/, scripts/, tests/, docs/, README ; « Kaggle » touche kaggle/ et seule elle lance des calculs. `git pull --rebase` avant chaque commit, un fichier par commit, jamais `git add .`, jamais `--force`.
+4. Ne jamais utiliser les jeux de test pour régler ou choisir : on choisit sur la validation (D025). Les jeux de test ne changent pas sans décision écrite.
+5. Convention : Darija en arabe, français en latin, pas d'Arabizi (D002). Langue forcée « ar » (D007).
+6. Préparation des données sur CPU ; GPU seulement pour E0 et les entraînements.
+7. Jamais de jeton ni de secret dans le code, Git ou les logs. Aucun audio dans Git. Dataset Hugging Face toujours privé.
+8. Une décision prise = une ligne dans DECISIONS_INDEX.md + son détail dans DECISIONS.md. Mettre à jour ETAT.md en fin de session. Un document change dans le même commit que le code qu'il décrit.
+9. Chaque rendu se termine par « ce que je n'ai pas vérifié ».
