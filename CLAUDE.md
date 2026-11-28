@@ -2,7 +2,7 @@
 
 ## Le projet
 Pipeline ASR & MLOps pour la Darija marocaine et le code-switching français-arabe (projet 6, ENSAM Meknès, Pr. Hosni et Pr. Menaoui). Whisper-base, full fine-tuning (baseline E1) et LoRA, augmentation audio, évaluation WER/CER, MLflow sur DagsHub.
-Métrique : gain relatif de WER par rapport à E1. Objectifs : ≥ 10 % bruité, ≥ 5 % code-switching, ≤ 1 point de perte sur le propre.
+Métrique : gain relatif de WER par rapport à E1. Pas de seuil : on rapporte le gain réel avec son intervalle de confiance (D034).
 
 ## À lire d'abord
 - `docs/ETAT.md` : où on en est.
