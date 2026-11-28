@@ -10,6 +10,15 @@ text:
 # Retire de train et validation les extraits sans aucune lettre arabe
 # (Arabizi ou langue étrangère).
 drop_latin_only_train: true
+# Retire de train et validation (JAMAIS des tests) les transcriptions décalées :
+# texte très long pour un audio court, ou très court pour un audio long.
+# Même critère que la section 5c du notebook d'écoute (kaggle/ecoute).
+drop_misaligned_train: true
+misaligned:
+  short_audio_s: 2.0          # audio « court » : moins de 2 s...
+  min_words_short_audio: 10   # ... avec 10 mots ou plus -> retiré
+  long_audio_s: 8.0           # audio « long » : 8 s ou plus...
+  max_words_long_audio: 2     # ... avec 2 mots ou moins -> retiré
 # Même filtre pour test_moulsot UNIQUEMENT (≈9 extraits sur 1962) : une référence
 # en Arabizi ne peut pas être comparée à une sortie en alphabet arabe.
 # Les autres jeux de test ne sont jamais filtrés.
@@ -59,3 +68,7 @@ noise:
   snrs_db: [20, 10, 5, 0]
   min_rms: 0.0001             # ignore les clips quasi silencieux
   noisy_source: test_clean_doda
+  # Validation bruitée (reconstruite comme test_noisy, pas sur le Hub) :
+  validation_source: validation
+  validation_folds: [1, 2, 3, 4]   # JAMAIS le fold de test
+  validation_seed_offset: 1000     # graine = seed + 1000 (différente du test)
