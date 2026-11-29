@@ -10,6 +10,7 @@
 - E0 (whisper-base zero-shot) relancé sur GPU T4 (lancement 2, sawti-run version 15, commit c0f7093), run MLflow `440665a4cfb348a0ab6aa139841c0ba8` ; empreintes OK. WER (IC 95 %) : propre 1,336 (1,216–1,473) ; spontané 1,189 (1,146–1,235) ; CS 1,405 (1,232–1,587) ; externe 1,461 (1,380–1,543) ; bruité 20 dB 1,530 (1,384–1,691) ; 10 dB 1,668 (1,513–1,852) ; 5 dB 1,784 (1,604–1,963) ; 0 dB 2,190 (1,958–2,410). Jeux propres identiques à l'ancien E0 (58899de) ; jeux bruités nouveaux (bruit corrigé, D016).
 - Coûts E0 : 0 paramètre entraîné sur 72 593 920 ; évaluation 1 249 s ; pic GPU 0,51 Go. Boucles (> 3 fois trop longues) sur le test propre : 32 / 2 000. Prédictions avec du latin sur le test CS : 3 / 194.
 - Notebook d'écoute `sawti-ecoute` : 0 fuite, 0 latin seul ; bug de silence trouvé et corrigé (D016).
+- Écoute d'Amine du 29/11/2026 et vérifications dans `docs/ECOUTE.md` : F1 (train) très fort, 32 % de ses extraits avec un pic ≥ 0,99 ; F2 (validation) très faible, −40,9 dBFS ; M3 (test) dans la moyenne. Jeux bruités : pas d'écrêtage, mais 20 % (test) et 26 % (validation) des extraits à 0 dB rendus plus faibles par la normalisation du pic. Aucune donnée modifiée.
 - Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
 - Versions exactes de Kaggle épinglées dans `requirements.txt` (D029).
 - Journal des décisions D001 à D037.
@@ -24,6 +25,7 @@
 - LoRA sur q_proj, v_proj ; bonus q, k, v, o (D035). Rapport : planning jusqu'en S13, HITL obligatoire (D036).
 
 ## Bloqué / en attente
+- Suite à donner (décision d'Amine) : niveau de F1 et F2, et normalisation du pic des jeux bruités (`docs/ECOUTE.md`).
 - Réponse des encadrants : mots français en latin ? ampleur du Human-in-the-Loop ? grille de notation ? règle de l'ENSAM sur l'IA ?
 - Licence MoulSot (seulement pour publier le modèle).
 
