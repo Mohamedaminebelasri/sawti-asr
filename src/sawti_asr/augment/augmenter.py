@@ -1,7 +1,7 @@
 """Augmentation à la volée, appliquée UNIQUEMENT au train.
 
 Deux niveaux :
-  1) signal audio (avant l'extraction des features) : vitesse, pitch, puis bruit
+  1) signal audio (avant l'extraction des features) : vitesse, pitch, gain, puis bruit
      ESC-50 des folds d'entraînement (jamais le fold de test) à un SNR aléatoire ;
   2) features log-Mel de Whisper : SpecAugment (masques en fréquence et en temps).
 
@@ -54,7 +54,7 @@ class Augmenter:
         return p > 0 and self.rng.random() < p
 
     def augment_audio(self, audio: np.ndarray) -> np.ndarray:
-        """Vitesse -> pitch -> bruit, chacun avec sa probabilité. Renvoie un nouveau tableau."""
+        """Vitesse -> pitch -> gain -> bruit, chacun avec sa probabilité. Renvoie un nouveau tableau."""
         self.last = {}
         if not self.enabled:
             return audio
@@ -76,6 +76,16 @@ class Augmenter:
             st = float(self.rng.uniform(lo, hi))
             y = A.PitchShift(min_semitones=st, max_semitones=st, p=1.0)(y, sample_rate=self.sr)
             self.last["pitch_semitones"] = st
+
+        # Gain (D043) : volume aléatoire ; si le pic dépasse 1, on le ramène à 1 (pas d'écrêtage).
+        if self._draw("gain"):
+            lo, hi = self.cfg["gain"]["db"]
+            g = float(self.rng.uniform(lo, hi))
+            y = y * np.float32(10 ** (g / 20))
+            peak = float(np.abs(y).max()) if len(y) else 0.0
+            if peak > 1.0:
+                y = y / peak
+            self.last["gain_db"] = g
 
         # Le bruit vient en dernier : le SNR est calculé sur la parole déjà transformée,
         # et le bruit lui-même n'est ni accéléré ni transposé.
