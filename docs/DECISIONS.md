@@ -109,7 +109,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Mesure :** notebook d'écoute `sawti-ecoute` : 0 fuite audio train ↔ test, 0 latin seul restant.
 
 ## D020 — Réglages de l'augmentation
-- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Date :** 28/11/2026. **Statut :** en vigueur ; complétée par D043 (gain).
 - **Choix :** bruit ESC-50 folds 1-4, p = 0,5, SNR uniforme 0-20 dB ; vitesse p = 0,3, ×0,9 à ×1,1 (TimeStretch) ; pitch p = 0,3, ±2 demi-tons ; SpecAugment 2 masques fréquence (F = 27) et 2 masques temps (≤ 0,5 s, ≤ 10 % de la parole), valeur 0 ; ordre vitesse → pitch → bruit ; train uniquement ; hasard différent à chaque époque et worker.
 - **Sources :** Ko et al. 2015 (vitesse 0,9/1,0/1,1) ; Park et al. 2019, politique LD (F = 27, 2 masques) ; Audiomentations (p = 0,5 par défaut) ; Pranida et al. 2025 (gains forts à faible SNR) ; « No Pitch Left Behind » 2023 (pitch et équilibre de genre : train DODa ≈ 7 000 phrases d'hommes contre 3 000 de femmes).
 - **Rejeté :** SNR 5-20 (prépare mal le 0 dB) ; 0-30 (bruit inaudible) ; vitesse ×0,8-1,2 ; time warping.
@@ -246,4 +246,16 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 
 ## Perspectives du rapport et décisions en attente (29/11/2026)
 - **Perspectives :** pseudo-étiquetage (un gros modèle transcrit de l'audio non étiqueté pour entraîner le petit), comme VoxaPlus. Petite mesure en S12 si on a le temps : vérifier si MoulSot v0.3 écrit le français en latin.
-- **En attente :** 2 expériences en parallèle sur les 2 GPU (décision avec les chiffres de l'essai E1) ; augmentation de gain (décision après la vérification 2c, voir `docs/ECOUTE.md`).
+- **En attente :** 2 expériences en parallèle sur les 2 GPU (décision avec les chiffres de l'essai E1). L'augmentation de gain est décidée (D043).
+
+## D043 — Augmentation de gain (E2 et E4)
+- **Date :** 29/11/2026. **Statut :** en vigueur. Complète D020.
+- **Choix :** dans E2 et E4, sur le train seulement : gain aléatoire tiré uniformément entre −20 et +6 dB, p = 0,5 (`configs/augment.yaml`, section `gain`). Ordre : vitesse → pitch → gain → bruit. Si le gain fait dépasser le pic de 1, l'extrait est ramené à un pic de 1 (pas d'écrêtage). E1 et E3 n'ont aucune augmentation.
+- **Pourquoi :** les locuteurs DODa vont de −14,7 dBFS (F1) à −40,9 dBFS (F2) (`docs/ECOUTE.md`) ; F2 est le seul locuteur DODa de la validation et le plus faible.
+- **Inchangé :** les jeux de validation et de test (aucune augmentation hors du train).
+
+## D044 — Normalisation du pic dans les jeux bruités
+- **Date :** 29/11/2026. **Statut :** en vigueur. Précise D016.
+- **Choix :** on garde la normalisation du pic dans `mix_at_snr` : si le mélange dépasse 1, tout l'extrait est divisé par son pic. Pas de saturation, SNR exact.
+- **Documenté :** à 0 dB, 20 % des extraits du test bruité et 26 % de la validation bruitée deviennent plus faibles, jusqu'à environ 20 dB (pic avant normalisation jusqu'à 9,7 et 10,7) (`docs/ECOUTE.md`). Les jeux bruités et leurs empreintes ne changent pas.
+- **Rejeté :** écrêter (déforme la parole) ; réduire le bruit au lieu de la parole (le SNR ne serait plus celui annoncé).
