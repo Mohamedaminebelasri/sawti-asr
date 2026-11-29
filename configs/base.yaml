@@ -10,6 +10,11 @@ paths:
   results: results
   manifests: eval/manifests   # empreintes des jeux d'évaluation (versionnées)
 
+validation_eval:              # validation PENDANT l'entraînement (D037)
+  max_full: 1000              # 1 000 extraits ou moins : validation propre entière
+  subset_size: 600            # sinon : sous-ensemble fixe, proportionnel à chaque source
+  seed: 42                    # son empreinte est dans eval/manifests/validation_subset.tsv
+
 hub:
   push: false                 # ou option --push-hub de scripts/prepare_data.py
   repo_id: BELASRI/sawti-asr-data   # dataset PRIVÉ ; relu par scripts/fetch_data.py
