@@ -204,3 +204,16 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 ## D036 — Corrections pour le rapport
 - **Date :** 28/11/2026. **Statut :** en vigueur.
 - **Choix :** planning réel jusqu'en S13 (au lieu de 16 semaines, D026) ; Human-in-the-Loop obligatoire selon la feuille « Directives » (au lieu de « pas d'interface », D027).
+
+## D037 — Évaluation pendant l'entraînement, choix du checkpoint, un seul GPU
+- **Date :** 29/11/2026. **Statut :** en vigueur. Met en œuvre D023 et D025 dans `scripts/train.py` (commun à E1-E5).
+- **Validation pendant l'entraînement :** si la validation propre a 1 000 extraits ou moins, elle est évaluée en entier ; sinon, un sous-ensemble FIXE d'environ 600 extraits, tiré avec une graine fixe (42) et proportionnel à chaque source (plus forts restes). Mesure du 29/11/2026 sur le Hub (commit f65db45) : 1 361 extraits (DODa 731, MoulSot 630), donc sous-ensemble de 600 (DODa 322, MoulSot 278, 0,749 h). Son empreinte est dans `eval/manifests/validation_subset.tsv` (empreinte globale a74206d5…) et `scripts/fetch_data.py` la vérifie comme les jeux de test.
+- **Checkpoints :** évaluation et checkpoint tous les 200 pas ; arrêt anticipé après 2 évaluations sans progrès du WER ; au plus 5 époques (D023). Sur le disque : les 3 meilleurs (WER du sous-ensemble) + le dernier (pour la reprise), soit au plus 4. Remplace `save_total_limit` du Trainer, qui garde les plus RÉCENTS et pas les 3 meilleurs (validé par Amine le 29/11/2026).
+- **Choix final :** les 3 meilleurs checkpoints sont réévalués sur la validation propre COMPLÈTE (1 361) et sur la validation bruitée (4 x 1 361) ; checkpoint retenu = meilleur WER sur la validation propre complète (D025). Le WER bruité moyen est enregistré pour le choix du modèle « production » entre expériences (D025).
+- **Test :** une seule fois, après le choix, avec le même code qu'E0 (`src/sawti_asr/evaluate/runner.py`). Le fichier `termine.json` du dossier de sortie empêche une 2e mesure.
+- **Un seul GPU :** `CUDA_VISIBLE_DEVICES=0` est fixé dans `scripts/train.py` avant tout import de torch ; l'entraînement refuse de démarrer si plusieurs GPU sont visibles. Kaggle donne 2 T4 : sans cela, le Trainer répartirait les lots sur les deux (DataParallel), ce qui change le batch par GPU et les mesures de coût.
+- **Reprise :** relancer la même commande repart du dernier checkpoint du dossier de sortie et rouvre le même run MLflow (`mlflow_run_id.txt`) ; le temps d'entraînement est cumulé entre sessions (`cout.json`).
+- **Coûts :** `cost/train_seconds` = entraînement + évaluations périodiques ; `cost/eval_seconds` = transcription des tests (même définition qu'E0) ; `cost/val_final_seconds` = réévaluation des 3 checkpoints.
+- **Warmup (non fixé par D004) :** 200 pas de montée linéaire du taux d'apprentissage, choisi par Amine le 29/11/2026.
+- **Rejeté :** évaluer toute la validation à chaque évaluation (plus de deux fois plus d'extraits à chaque fois) ; évaluer sur le test pendant l'entraînement (D025) ; `save_total_limit` seul.
+
