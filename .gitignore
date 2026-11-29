@@ -17,3 +17,5 @@ kaggle/output/
 secrets.env
 *.env
 sawti-secrets/
+# Guide personnel, hors Git (D039)
+07_guide_nouveau_projet.md
