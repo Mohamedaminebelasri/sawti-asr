@@ -46,3 +46,4 @@
 | D042 | Leçons de VoxaPlus : normalisation du leaderboard, fiche du modèle, références, oubli du français | en vigueur |
 | D043 | Augmentation de gain −20 à +6 dB, p = 0,5, train seulement (E2, E4) | en vigueur |
 | D044 | Normalisation du pic gardée dans les jeux bruités (documentée) | en vigueur |
+| D045 | PC d'Amine (RTX 3050 4 Go) : démo, Docker, petits tests ; pas d'entraînement E1-E5 ni de Whisper small | en vigueur |
