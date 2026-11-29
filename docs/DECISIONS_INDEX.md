@@ -21,7 +21,7 @@
 | D017 | Validation bruitée | en vigueur |
 | D018 | Filtre des transcriptions décalées | en vigueur |
 | D019 | Défauts de données gardés et documentés | en vigueur |
-| D020 | Réglages de l'augmentation | en vigueur |
+| D020 | Réglages de l'augmentation | en vigueur (complétée par D043) |
 | D021 | Infrastructure | en vigueur |
 | D022 | Sessions Claude Code parallèles | en vigueur |
 | D023 | Durée d'entraînement (early stopping) | en vigueur |
@@ -44,3 +44,5 @@
 | D040 | Bonus : points de bascule du CS ; test caché optionnel ; pas de graines multiples | en vigueur |
 | D041 | Human-in-the-Loop : confiance par mot, calibration, boucles à un humain, AUC | en vigueur |
 | D042 | Leçons de VoxaPlus : normalisation du leaderboard, fiche du modèle, références, oubli du français | en vigueur |
+| D043 | Augmentation de gain −20 à +6 dB, p = 0,5, train seulement (E2, E4) | en vigueur |
+| D044 | Normalisation du pic gardée dans les jeux bruités (documentée) | en vigueur |
