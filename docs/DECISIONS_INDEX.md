@@ -30,6 +30,7 @@
 | D026 | Planning et livrables | en vigueur |
 | D027 | Adoption du guide « nouveau projet » | en vigueur |
 | D028 | Empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût | en vigueur |
+| D029 | Versions exactes de Kaggle épinglées dans requirements.txt | en vigueur |
 | D030 | Source des contraintes : seul l'Excel du prof est obligatoire | en vigueur |
 | D031 | On garde Whisper (arabe + latin dans un seul modèle) | en vigueur |
 | D032 | GPU : Kaggle gratuit pour E0–E4, Colab Pro 10 $ en S12 pour Whisper small | en vigueur |
