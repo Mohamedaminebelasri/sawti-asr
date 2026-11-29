@@ -10,6 +10,7 @@ __pycache__/
 CONTEXTE.md
 prompt_projet.md
 *.pdf
+!docs/Sawti-ASR_dossier_technique.pdf
 
 # Sorties Kaggle téléchargées (kaggle kernels output)
 kaggle/output/
