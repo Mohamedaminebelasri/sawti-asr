@@ -1,0 +1,200 @@
+"""Entraînement (E1-E5) : quelques pas sur CPU avec un Whisper minuscule, et reprise.
+
+Aucun téléchargement : le modèle (2 couches, d_model 16) et le tokenizer (octets +
+jetons spéciaux de Whisper) sont construits localement ; l'audio est synthétique.
+"""
+import json
+
+import numpy as np
+import pytest
+
+from sawti_asr.config import load_config
+from sawti_asr.data.subset import proportional_counts, subset_indices, validation_for_training
+from sawti_asr.train.checkpoints import best_checkpoints, prune
+
+torch = pytest.importorskip("torch")
+transformers = pytest.importorskip("transformers")
+
+TEXTES = ["غادي نمشي للدار", "كيداير لاباس", "واش خاصنا ندورو", "شكرا بزاف", "مرحبا بيك", "فين ساكن"]
+
+
+# ------------------------------------------------------------------ sous-ensemble (D037)
+def test_sous_ensemble_proportionnel_et_fixe():
+    sources = ["doda"] * 731 + ["moulsot"] * 630          # validation réelle (Hub, 29/11/2026)
+    assert proportional_counts({"doda": 731, "moulsot": 630}, 600) == {"doda": 322, "moulsot": 278}
+    idx = subset_indices(sources, 600, seed=42)
+    assert len(idx) == 600 == len(set(idx)) and idx == sorted(idx)
+    assert sum(i < 731 for i in idx) == 322
+    assert idx == subset_indices(sources, 600, seed=42)    # graine fixe
+    assert idx != subset_indices(sources, 600, seed=43)
+
+
+def test_validation_entiere_si_petite():
+    class Fake(list):
+        def __getitem__(self, k):
+            return [s for s in self] if k == "source" else list.__getitem__(self, k)
+
+        def select(self, idx):
+            return Fake(self[i] for i in idx)
+
+    cfg = {"validation_eval": {"max_full": 1000, "subset_size": 600, "seed": 42}}
+    petit = Fake(["doda"] * 1000)
+    assert validation_for_training(petit, cfg) == (petit, "full")
+    grand, kind = validation_for_training(Fake(["doda"] * 700 + ["moulsot"] * 400), cfg)
+    assert kind == "subset" and len(grand) == 600
+
+
+# ------------------------------------------------------------------ checkpoints
+def test_garde_les_k_meilleurs_et_le_dernier(tmp_path):
+    wer = {200: 0.9, 400: 0.5, 600: 0.7, 800: 0.6, 1000: 0.8}
+    for s in wer:
+        (tmp_path / f"checkpoint-{s}").mkdir()
+    hist = [{"step": s, "eval_wer": w} for s, w in wer.items()] + [{"step": 1000, "loss": 1.0}]
+    prune(tmp_path, hist, k=3)
+    restants = sorted(int(p.name.split("-")[1]) for p in tmp_path.iterdir())
+    assert restants == [400, 600, 800, 1000]               # 3 meilleurs + le dernier
+    assert [s for s, _, _ in best_checkpoints(tmp_path, hist, 3)] == [400, 800, 600]
+
+
+# ------------------------------------------------------------------ Whisper minuscule
+def _tiny_whisper(dossier):
+    from transformers import (GenerationConfig, WhisperConfig, WhisperFeatureExtractor,
+                              WhisperForConditionalGeneration, WhisperProcessor, WhisperTokenizer)
+    from transformers.models.gpt2.tokenization_gpt2 import bytes_to_unicode
+    from transformers.models.whisper.tokenization_whisper import LANGUAGES
+
+    vocab = {c: i for i, c in enumerate(bytes_to_unicode().values())}
+    vocab["<|endoftext|>"] = len(vocab)
+    (dossier / "vocab.json").write_text(json.dumps(vocab), encoding="utf-8")
+    (dossier / "merges.txt").write_text("#version: 0.2\n", encoding="utf-8")
+    tok = WhisperTokenizer(str(dossier / "vocab.json"), str(dossier / "merges.txt"),
+                           pad_token="<|endoftext|>")  # comme Whisper
+    # Même ordre que Whisper : <|ar|> = <|startoftranscript|> + 1 + rang de "ar"
+    speciaux = (["<|startoftranscript|>"] + [f"<|{c}|>" for c in LANGUAGES] +
+                ["<|translate|>", "<|transcribe|>", "<|startoflm|>", "<|startofprev|>",
+                 "<|nocaptions|>", "<|notimestamps|>"])
+    tok.add_special_tokens({"additional_special_tokens": speciaux})
+    ids = {t: tok.convert_tokens_to_ids(t) for t in speciaux + ["<|endoftext|>"]}
+    processor = WhisperProcessor(feature_extractor=WhisperFeatureExtractor(), tokenizer=tok)
+
+    eot, sot = ids["<|endoftext|>"], ids["<|startoftranscript|>"]
+    cfg = WhisperConfig(vocab_size=len(tok), num_mel_bins=80, d_model=16,
+                        encoder_layers=1, encoder_attention_heads=2, encoder_ffn_dim=32,
+                        decoder_layers=1, decoder_attention_heads=2, decoder_ffn_dim=32,
+                        max_source_positions=1500, max_target_positions=64,
+                        pad_token_id=eot, bos_token_id=eot, eos_token_id=eot,
+                        decoder_start_token_id=sot)
+    torch.manual_seed(0)
+    model = WhisperForConditionalGeneration(cfg)
+    # Pas from_model_config : from_pretrained la recalculerait et perdrait lang_to_id.
+    gc = GenerationConfig(decoder_start_token_id=sot, bos_token_id=eot, eos_token_id=eot,
+                          pad_token_id=eot)
+    gc.lang_to_id = {f"<|{c}|>": ids[f"<|{c}|>"] for c in LANGUAGES}
+    gc.task_to_id = {"transcribe": ids["<|transcribe|>"], "translate": ids["<|translate|>"]}
+    gc.no_timestamps_token_id = ids["<|notimestamps|>"]
+    gc.is_multilingual = True
+    gc.suppress_tokens, gc.begin_suppress_tokens = [], []
+    gc.max_length = 64
+    model.generation_config = gc
+    model.save_pretrained(dossier)
+    processor.save_pretrained(dossier)
+    return dossier
+
+
+def _audio_ds(n, source, seed):
+    from datasets import Dataset
+
+    from sawti_asr.data.prepare import features
+
+    rng = np.random.default_rng(seed)
+    rows = {"audio": [], "text": [], "source": [], "speaker": [], "duration": []}
+    for i in range(n):
+        rows["audio"].append({"array": (0.1 * rng.standard_normal(8000)).astype(np.float32),
+                              "sampling_rate": 16000})
+        rows["text"].append(TEXTES[i % len(TEXTES)])
+        rows["source"].append(source if isinstance(source, str) else source[i % len(source)])
+        rows["speaker"].append("x")
+        rows["duration"].append(0.5)
+    return Dataset.from_dict(rows, features=features(16000))
+
+
+@pytest.fixture(scope="module")
+def petit_projet(tmp_path_factory):
+    from datasets import DatasetDict
+
+    racine = tmp_path_factory.mktemp("projet")
+    (racine / "whisper-minuscule").mkdir()
+    model_dir = _tiny_whisper(racine / "whisper-minuscule")
+    DatasetDict({
+        "train": _audio_ds(8, "doda", 0),
+        "validation": _audio_ds(6, ["doda", "moulsot"], 1),
+        "test_clean_doda": _audio_ds(2, "doda", 2),
+        "test_cs_moulsot": _audio_ds(2, "moulsot", 3),
+    }).save_to_disk(str(racine / "processed"))
+    DatasetDict({"snr_20": _audio_ds(2, "doda", 4)}).save_to_disk(str(racine / "test_noisy"))
+    DatasetDict({"snr_20": _audio_ds(2, "doda", 5)}).save_to_disk(str(racine / "validation_noisy"))
+
+    def cfg(**train):
+        c = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml",
+                        "configs/experiments/e1_fullft.yaml")
+        c["model"]["name"] = str(model_dir)
+        c["paths"].update(processed=str(racine / "processed"), noisy_test=str(racine / "test_noisy"),
+                          noisy_validation=str(racine / "validation_noisy"),
+                          results=str(racine / "results"))
+        c["validation_eval"] = {"max_full": 4, "subset_size": 3, "seed": 42}  # 6 > 4 : sous-ensemble
+        c["train"].update({"per_device_train_batch_size": 2, "gradient_accumulation_steps": 1,
+                           "max_steps": 2, "eval_steps": 1, "save_steps": 1, "logging_steps": 1,
+                           "fp16": False, "dataloader_num_workers": 0, "keep_best_checkpoints": 2,
+                           "max_label_length": 32, **train})
+        c["eval"].update(batch_size=2, max_new_tokens=5)
+        c["registry"]["enabled"] = False
+        return c
+
+    return racine, cfg
+
+
+def test_quelques_pas_puis_choix_et_test(petit_projet):
+    from sawti_asr.train.runner import DONE_FILE, run_experiment
+
+    racine, cfg = petit_projet
+    out = racine / "run_court"
+    s = run_experiment(cfg(), output_dir=out, tracking=False)
+    assert s["final_step"] == 2 and s["resumed_from"] is None
+    assert s["checkpoint"] in {"checkpoint-1", "checkpoint-2"}
+    assert set(s["test"]) == {"test_clean_doda", "test_cs_moulsot", "test_noisy_snr_20"}
+    assert "validation_wer" in s["selection"] and "validation_noisy_snr_20_wer" in s["selection"]
+    assert len(list(out.glob("checkpoint-*"))) <= 3              # k = 2 meilleurs + le dernier
+    assert (out / DONE_FILE).exists()
+    assert (racine / "results" / "e1" / "checkpoints_validation.csv").exists()
+    # Le test ne se mesure qu'une fois : un 2e appel renvoie le résumé sans rien relancer
+    assert run_experiment(cfg(), output_dir=out, tracking=False) == json.loads(
+        (out / DONE_FILE).read_text(encoding="utf-8"))
+
+
+def test_reprise_depuis_le_dernier_checkpoint(petit_projet):
+    from sawti_asr.train.runner import DONE_FILE, run_experiment
+
+    racine, cfg = petit_projet
+    out = racine / "run_reprise"
+    run_experiment(cfg(max_steps=2), output_dir=out, tracking=False)
+    (out / DONE_FILE).unlink()                                   # comme une session coupée
+    s = run_experiment(cfg(max_steps=4), output_dir=out, tracking=False)
+    assert s["resumed_from"] is not None and s["resumed_from"].endswith("checkpoint-2")
+    assert s["final_step"] == 4
+    etat = json.loads((out / "checkpoint-4" / "trainer_state.json").read_text(encoding="utf-8")) \
+        if (out / "checkpoint-4").exists() else None
+    assert etat is None or etat["global_step"] == 4
+
+
+def test_lora_n_entraine_que_les_adaptateurs(petit_projet):
+    pytest.importorskip("peft")
+    from sawti_asr.tracking.mlflow_utils import count_parameters
+    from sawti_asr.train.model import load_for_training
+
+    _, cfg = petit_projet
+    c = cfg()
+    c["lora"] = {"r": 4, "alpha": 8, "dropout": 0.0, "target_modules": ["q_proj", "v_proj"]}
+    model, _ = load_for_training(c)
+    entraines, total = count_parameters(model)
+    assert 0 < entraines < total
+    assert all("lora_" in n for n, p in model.named_parameters() if p.requires_grad)
