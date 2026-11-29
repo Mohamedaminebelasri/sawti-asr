@@ -28,7 +28,7 @@
 | D024 | Anti-répétition au décodage | en vigueur |
 | D025 | Sélection du modèle (validation, jamais le test) | en vigueur |
 | D026 | Planning et livrables | en vigueur |
-| D027 | Adoption du guide « nouveau projet » | en vigueur |
+| D027 | Adoption du guide « nouveau projet » | en vigueur (bonus revus par D040) |
 | D028 | Empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût | en vigueur |
 | D029 | Versions exactes de Kaggle épinglées dans requirements.txt | en vigueur |
 | D030 | Source des contraintes : seul l'Excel du prof est obligatoire | en vigueur |
@@ -39,3 +39,8 @@
 | D035 | LoRA sur q_proj et v_proj ; bonus q, k, v, o | en vigueur |
 | D036 | Corrections pour le rapport (planning S13, HITL obligatoire) | en vigueur |
 | D037 | Validation pendant l'entraînement (sous-ensemble fixe de 600), 3 meilleurs checkpoints réévalués, un seul GPU | en vigueur |
+| D038 | Ordre des expériences : une par nuit, E1 → E3 → E4 → E2 | en vigueur |
+| D039 | kaggle/ecoute/ et kaggle/preview/ dans Git ; guide hors Git | en vigueur |
+| D040 | Bonus : points de bascule du CS ; test caché optionnel ; pas de graines multiples | en vigueur |
+| D041 | Human-in-the-Loop : confiance par mot, calibration, boucles à un humain, AUC | en vigueur |
+| D042 | Leçons de VoxaPlus : normalisation du leaderboard, fiche du modèle, références, oubli du français | en vigueur |
