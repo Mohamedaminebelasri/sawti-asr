@@ -12,10 +12,10 @@
 - Notebook d'écoute `sawti-ecoute` : 0 fuite, 0 latin seul ; bug de silence trouvé et corrigé (D016).
 - Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
 - Versions exactes de Kaggle épinglées dans `requirements.txt` (D029).
-- Journal des décisions D001 à D036.
+- Journal des décisions D001 à D037.
 
 ## En cours
-- Rien sur Kaggle. Prochain travail : script d'entraînement.
+- Script d'entraînement commun E1-E5 écrit (`scripts/train.py`, `src/sawti_asr/train/`, `configs/experiments/e1_fullft.yaml`, D037), tests CPU ajoutés ; **pas encore commité** ; essai court sur Kaggle à valider par Amine.
 
 ## Contraintes (D030)
 - Seul l'Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives ») est obligatoire. Le cahier des charges (généré par Claude) est un document de travail ; ses choix peuvent changer avec une raison écrite.
@@ -28,7 +28,7 @@
 - Licence MoulSot (seulement pour publier le modèle).
 
 ## Prochaines étapes (semaine 11)
-1. Script d'entraînement (full FT + LoRA, early stopping D023, sélection D025, reprise, MLflow).
+1. Essai court du script d'entraînement sur Kaggle (après accord).
 2. E1, puis E3 et E4 r = 16.
 3. Rapport : contexte, données, méthode.
 
