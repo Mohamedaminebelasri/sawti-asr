@@ -60,4 +60,3 @@ python scripts/run_e0.py --model openai/whisper-base                    # E0 com
   `configs/data.yaml` à partir de la carte de DODa (sinon le split est aléatoire).
 - Vérifier le nom du split de test de MoulSot (`moulsot.test_split`).
 - Vérifier que Casablanca contient bien du latin (jeu code-switching).
-- Figer les versions : `pip freeze > requirements-lock.txt`.
