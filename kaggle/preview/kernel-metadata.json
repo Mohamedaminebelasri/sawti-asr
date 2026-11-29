@@ -1,0 +1,17 @@
+{
+  "id": "mohamedaminebelasri7/sawti-preview",
+  "title": "sawti-preview",
+  "code_file": "sawti_preview.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_tpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [
+    "mohamedaminebelasri7/sawti-run"
+  ],
+  "model_sources": []
+}
