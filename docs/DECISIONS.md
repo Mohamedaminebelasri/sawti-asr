@@ -143,7 +143,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Directives du prof (feuille Excel) :** documentation (README, docstrings, diagrammes) et Human-in-the-Loop (score de confiance, interface de correction, registre d'erreurs, conteneur) obligatoires.
 
 ## D027 — Adoption du guide « nouveau projet » (Claude Fable)
-- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Date :** 28/11/2026. **Statut :** en vigueur ; bonus revus par D040.
 - **Choix :** journal des décisions + index + `ETAT.md` ; `CLAUDE.md` court ; empreintes SHA-256 des jeux de test avant E1 ; intervalles de confiance par rééchantillonnage ; tableau qualité/coût ; demander la grille de notation et la règle de l'ENSAM sur l'IA. Bonus : analyse fine du code-switching, jeu de test « maison » caché, plusieurs graines.
 - **Points du guide dépassés :** « pas d'interface » (remplacé par la directive Human-in-the-Loop) ; « jetons dans les Secrets Kaggle » (remplacé par D021).
 
@@ -218,3 +218,32 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Essai court (`--trial`) :** run MLflow « <exp>-essai », sans mesure sur les tests, sans Model Registry, sans `termine.json` (un `essai.json` à la place) ; `--stop-after N` simule une coupure pour tester la reprise ; `--eval-steps` change l'intervalle d'évaluation et de checkpoint pour l'essai seulement.
 - **Rejeté :** évaluer toute la validation à chaque évaluation (plus de deux fois plus d'extraits à chaque fois) ; évaluer sur le test pendant l'entraînement (D025) ; `save_total_limit` seul.
 
+## D038 — Ordre des expériences
+- **Date :** 29/11/2026. **Statut :** en vigueur.
+- **Choix :** une expérience par nuit, dans l'ordre E1 → E3 → E4 → E2. Les tâches longues sont lancées le soir.
+
+## D039 — Notebooks d'écoute dans Git
+- **Date :** 29/11/2026. **Statut :** en vigueur.
+- **Choix :** `kaggle/ecoute/` et `kaggle/preview/` vont dans Git, comme preuve d'écoute (notebooks sans sorties, donc sans audio). `07_guide_nouveau_projet.md` reste hors Git (ajouté au `.gitignore`).
+
+## D040 — Bonus
+- **Date :** 29/11/2026. **Statut :** en vigueur.
+- **Choix :** analyse des points de bascule du code-switching (0 GPU). Test maison caché : optionnel en S12. Plusieurs graines : non (coût GPU).
+- **Remplace en partie :** les bonus de D027 (test maison caché et plusieurs graines).
+
+## D041 — Human-in-the-Loop (détails en S12)
+- **Date :** 29/11/2026. **Statut :** en vigueur (directive de la feuille Excel, D036).
+- **Score de confiance par mot :** à partir des probabilités des tokens ; score de la phrase = score du mot le plus faible ; calibration par température sur la validation.
+- **Règle à part :** toute boucle (prédiction plus de 3 fois trop longue) va à un humain.
+- **Mesure :** qualité du score (AUC) ; seuil choisi sur la validation (jamais sur le test, D025).
+
+## D042 — Leçons de VoxaPlus
+- **Date :** 29/11/2026. **Statut :** en vigueur.
+- **(1)** Calculer aussi le WER avec la normalisation de l'Open Universal Arabic ASR Leaderboard.
+- **(2)** Écrire une fiche du modèle (paramètres, écriture produite, limites, licences des données) dans le Model Registry.
+- **(3)** En S12, évaluer MoulSot v0.3 et VoxaPlus sur notre test MoulSot, comme références.
+- **(4)** Vérifier l'oubli du français après le fine-tuning ; décision après les résultats sur le code-switching.
+
+## Perspectives du rapport et décisions en attente (29/11/2026)
+- **Perspectives :** pseudo-étiquetage (un gros modèle transcrit de l'audio non étiqueté pour entraîner le petit), comme VoxaPlus. Petite mesure en S12 si on a le temps : vérifier si MoulSot v0.3 écrit le français en latin.
+- **En attente :** 2 expériences en parallèle sur les 2 GPU (décision avec les chiffres de l'essai E1) ; augmentation de gain (décision après la vérification 2c, voir `docs/ECOUTE.md`).
