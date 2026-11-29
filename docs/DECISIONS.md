@@ -260,3 +260,10 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Choix :** on garde la normalisation du pic dans `mix_at_snr` : si le mélange dépasse 1, tout l'extrait est divisé par son pic. Pas de saturation, SNR exact.
 - **Documenté :** à 0 dB, 20 % des extraits du test bruité et 26 % de la validation bruitée deviennent plus faibles, jusqu'à environ 20 dB (pic avant normalisation jusqu'à 9,7 et 10,7) (`docs/ECOUTE.md`). Les jeux bruités et leurs empreintes ne changent pas.
 - **Rejeté :** écrêter (déforme la parole) ; réduire le bruit au lieu de la parole (le SNR ne serait plus celui annoncé).
+
+## D045 — PC d'Amine
+- **Date :** 29/11/2026. **Statut :** en vigueur.
+- **Configuration :** Windows ; NVIDIA GeForce RTX 3050 Laptop, 4 Go dédiés (+ AMD Radeon intégré, inutile pour l'IA) ; RAM 15,3 Go, souvent utilisée à environ 85 % ; SSD NVMe de 477 Go.
+- **Tâches conseillées sur le PC :** transcription avec Whisper-base, démo HITL (Gradio + SQLite), Docker, petits tests de code sur GPU, tests sur CPU.
+- **À ne pas faire sur le PC :** entraînement d'E1 à E5 (reste sur Kaggle T4, pour des coûts comparables) ; Whisper small (mémoire trop juste).
+- **Règle :** quand une tâche peut tourner sur le PC, la proposer à Amine avant de la lancer.
