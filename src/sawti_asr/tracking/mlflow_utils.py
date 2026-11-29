@@ -67,13 +67,16 @@ def reset_gpu_peak_memory() -> None:
 
 
 def cost_metrics(model, trained: bool, train_seconds: float = 0.0,
-                 eval_seconds: float = 0.0, gpu_peak_gb: float | None = None) -> dict[str, float]:
+                 eval_seconds: float = 0.0, gpu_peak_gb: float | None = None,
+                 params: tuple[int, int] | None = None) -> dict[str, float]:
     """Colonnes « coût » du tableau qualité/coût d'un run.
 
     `trained=False` (E0, zero-shot) : aucun paramètre n'a été entraîné, même si
     PyTorch les marque entraînables par défaut.
+    `params` : (entraînés, total) comptés sur le modèle PENDANT l'entraînement
+    (avec LoRA, le modèle évalué est fusionné et ne dit plus ce qui a été entraîné).
     """
-    trainable, total = count_parameters(model)
+    trainable, total = params if params is not None else count_parameters(model)
     if not trained:
         trainable = 0
     return {
@@ -87,9 +90,9 @@ def cost_metrics(model, trained: bool, train_seconds: float = 0.0,
 
 
 def log_cost(model, trained: bool, train_seconds: float = 0.0, eval_seconds: float = 0.0,
-             log_metrics=None) -> dict[str, float]:
+             log_metrics=None, params: tuple[int, int] | None = None) -> dict[str, float]:
     """Enregistre les colonnes « coût » dans le run MLflow actif et les renvoie."""
-    m = cost_metrics(model, trained, train_seconds, eval_seconds)
+    m = cost_metrics(model, trained, train_seconds, eval_seconds, params=params)
     if log_metrics is None:
         import mlflow
         log_metrics = mlflow.log_metrics
