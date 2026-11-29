@@ -20,7 +20,7 @@
 
 ## Contraintes (D030)
 - Ordre : E1 → E3 → E4 → E2, une par nuit (D038). Bonus : points de bascule du CS (D040). HITL : D041. Leçons de VoxaPlus : D042.
-- PC d'Amine (RTX 3050, 4 Go) : transcription Whisper-base, démo HITL, Docker, petits tests ; entraînements E1-E5 et Whisper small sur Kaggle ; toute tâche sur le PC est proposée à Amine avant (D045).
+- PC d'Amine (RTX 3050, 4 Go) : transcription Whisper-base, démo HITL, Docker, petits tests ; pas d'entraînement E1-E5 (Kaggle T4) ni de Whisper small (Colab Pro, D032) sur le PC ; toute tâche sur le PC est proposée à Amine avant (D045).
 - Niveaux des locuteurs : augmentation de gain −20 à +6 dB dans E2 et E4 (D043) ; normalisation du pic gardée dans les jeux bruités (D044).
 - Seul l'Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives ») est obligatoire. Le cahier des charges (généré par Claude) est un document de travail ; ses choix peuvent changer avec une raison écrite.
 - Whisper gardé (D031). Whisper-base pour E0–E4 sur Kaggle gratuit ; puis Whisper small sur E0 + meilleure configuration, sur Colab Pro (10 $, S12, lancé à la main par Amine) (D032, D033).
