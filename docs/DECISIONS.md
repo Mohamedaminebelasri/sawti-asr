@@ -163,9 +163,16 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Pourquoi :** un écart de WER sans intervalle ne dit pas s'il est réel ; un jeu de test modifié en silence fausserait toutes les comparaisons (règle 4 de CLAUDE.md) ; le tableau qualité/coût est demandé par le guide (D027).
 - **Reste à faire :** créer les manifestes (un lancement Kaggle CPU) ; brancher `paired_gain_ci` dans la comparaison des runs quand E1 existera.
 
+## D029 — Versions figées dans requirements.txt
+- **Date :** 29/11/2026. **Statut :** en vigueur.
+- **Choix :** `requirements.txt` épingle les versions exactes relevées sur Kaggle (`versions.txt`, sawti-run version 15, commit c0f7093) : torch 2.11.0, transformers 4.57.6, datasets 3.6.0, peft 0.21.2, librosa 0.11.0, soxr 0.5.0.post1, soundfile 0.14.0, numpy 2.1.3, scipy 1.16.3, audiomentations 0.43.1, mlflow 3.18.0 ; plus huggingface_hub 0.36.2 (journal pip de la même exécution).
+- **torch :** Kaggle a `2.11.0+cu130` ; on écrit `torch==2.11.0`, qui accepte cette version locale (PEP 440) sans réinstaller torch. Sur Colab (D032), vérifier la version de torch avant d'installer.
+- **Pas encore figés :** accelerate, jiwer, pyyaml, pandas, pytest (absents de `versions.txt`) : bornes gardées, à relever plus tard.
+- **Pourquoi :** des résultats reproductibles ; E0 v15 a tourné avec exactement ces versions.
+
 ## D030 — Source des contraintes
 - **Date :** 28/11/2026. **Statut :** en vigueur.
-- **Choix :** seul le fichier Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives ») est obligatoire. Le cahier des charges a été généré par Claude : c'est un document de travail, pas une contrainte.
+- **Choix :** seul le fichier Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives ») est obligatoire. Le cahier des charges a été généré par Claude : c'est un document de travail, pas une contrainte. Ses choix peuvent changer s'il existe une meilleure option, avec une raison écrite ici et dans le rapport.
 - **Auto-imposé (révisable avec l'accord d'Amine) :** Whisper-base (D003), T4 et GPU gratuits, seuils 10 % / 5 % / 1 point (D001), hyperparamètres (D004), planning (D026).
 - **Bonus :** Whisper small en semaine 12, si le temps le permet.
 - **En cas de doute sur une contrainte :** vérifier l'Excel, pas le cahier des charges.
