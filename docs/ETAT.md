@@ -13,12 +13,13 @@
 - Écoute d'Amine du 29/11/2026 et vérifications dans `docs/ECOUTE.md` : F1 (train) très fort, 32 % de ses extraits avec un pic ≥ 0,99 ; F2 (validation) très faible, −40,9 dBFS ; M3 (test) dans la moyenne. Jeux bruités : pas d'écrêtage, mais 20 % (test) et 26 % (validation) des extraits à 0 dB rendus plus faibles par la normalisation du pic. Aucune donnée modifiée.
 - Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
 - Versions exactes de Kaggle épinglées dans `requirements.txt` (D029).
-- Journal des décisions D001 à D037.
+- Journal des décisions D001 à D042.
 
 ## En cours
-- Script d'entraînement commun E1-E5 écrit (`scripts/train.py`, `src/sawti_asr/train/`, `configs/experiments/e1_fullft.yaml`, D037), tests CPU ajoutés ; **pas encore commité** ; essai court sur Kaggle à valider par Amine.
+- Script d'entraînement commun E1-E5 écrit (`scripts/train.py`, `src/sawti_asr/train/`, `configs/experiments/e1_fullft.yaml`, D037), tests CPU ajoutés, commité et poussé ; essai court lancé sur Kaggle (version 16, en file d'attente GPU), E1 complet après accord d'Amine.
 
 ## Contraintes (D030)
+- Ordre : E1 → E3 → E4 → E2, une par nuit (D038). Bonus : points de bascule du CS (D040). HITL : D041. Leçons de VoxaPlus : D042.
 - Seul l'Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives ») est obligatoire. Le cahier des charges (généré par Claude) est un document de travail ; ses choix peuvent changer avec une raison écrite.
 - Whisper gardé (D031). Whisper-base pour E0–E4 sur Kaggle gratuit ; puis Whisper small sur E0 + meilleure configuration, sur Colab Pro (10 $, S12, lancé à la main par Amine) (D032, D033).
 - Plus de seuils 10 % / 5 % / 1 point : on rapporte le gain relatif réel avec son IC (D034). La règle de sélection D025 reste.
@@ -26,13 +27,15 @@
 
 ## Bloqué / en attente
 - Suite à donner (décision d'Amine) : niveau de F1 et F2, et normalisation du pic des jeux bruités (`docs/ECOUTE.md`).
+- 2 expériences en parallèle sur les 2 GPU : décision avec les chiffres de l'essai E1.
+- Augmentation de gain : décision après la vérification des niveaux (`docs/ECOUTE.md`, 2c).
 - Réponse des encadrants : mots français en latin ? ampleur du Human-in-the-Loop ? grille de notation ? règle de l'ENSAM sur l'IA ?
 - Licence MoulSot (seulement pour publier le modèle).
 
 ## Prochaines étapes (semaine 11)
-1. Essai court du script d'entraînement sur Kaggle (après accord).
-2. E1, puis E3 et E4 r = 16.
+1. Essai court d'E1 sur Kaggle (lancé, version 16, en file d'attente GPU).
+2. Une expérience par nuit, lancée le soir (D038) : E1, puis E3, E4 r = 16, puis E2.
 3. Rapport : contexte, données, méthode.
 
 ## Non commité
-- `kaggle/ecoute/` (notebook d'écoute), `kaggle/preview/` (écoute de l'augmentation).
+- `07_guide_nouveau_projet.md` : hors Git (`.gitignore`, D039).
