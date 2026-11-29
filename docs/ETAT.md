@@ -1,4 +1,4 @@
-# État du projet — mis à jour le 28/11/2026 (fin de semaine 10, soir)
+# État du projet — mis à jour le 29/11/2026 (fin de semaine 10)
 
 À mettre à jour à la fin de chaque session. Rendu et présentation : semaine 13.
 
@@ -7,13 +7,15 @@
 - Données régénérées et sur le Hub privé (lancement 1, commit 8efd826) : train 25 485 (27,07 h), validation 1 361, test propre 2 000, test spontané 1 953, test CS 194, test externe 2 090. Filtre D018 : −5 train, −1 validation ; tests inchangés.
 - Jeux bruités corrigés reconstruits : test bruité 8 000 et validation bruitée 5 444 ; SNR mesuré : 0 extrait à plus de 3 dB de la cible, 0 sans bruit (D016, D017).
 - Notebook `sawti-preview` : 5 exemples augmentés à écouter.
-- E0 (whisper-base zero-shot), run MLflow `E0_whisper-base` (commit 58899de) : WER propre 1,336 ; 20 dB 1,376 ; 10 dB 1,658 ; 5 dB 1,842 ; 0 dB 2,070 ; CS 1,405 ; spontané 1,189 ; externe 1,461. **Partie bruitée à relancer** (D016).
+- E0 (whisper-base zero-shot) relancé sur GPU T4 (lancement 2, sawti-run version 15, commit c0f7093), run MLflow `440665a4cfb348a0ab6aa139841c0ba8` ; empreintes OK. WER (IC 95 %) : propre 1,336 (1,216–1,473) ; spontané 1,189 (1,146–1,235) ; CS 1,405 (1,232–1,587) ; externe 1,461 (1,380–1,543) ; bruité 20 dB 1,530 (1,384–1,691) ; 10 dB 1,668 (1,513–1,852) ; 5 dB 1,784 (1,604–1,963) ; 0 dB 2,190 (1,958–2,410). Jeux propres identiques à l'ancien E0 (58899de) ; jeux bruités nouveaux (bruit corrigé, D016).
+- Coûts E0 : 0 paramètre entraîné sur 72 593 920 ; évaluation 1 249 s ; pic GPU 0,51 Go. Boucles (> 3 fois trop longues) sur le test propre : 32 / 2 000. Prédictions avec du latin sur le test CS : 3 / 194.
 - Notebook d'écoute `sawti-ecoute` : 0 fuite, 0 latin seul ; bug de silence trouvé et corrigé (D016).
 - Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
-- Journal des décisions D001 à D028 et D030 à D036 (D029 réservé au gel des versions, pas encore écrit).
+- Versions exactes de Kaggle épinglées dans `requirements.txt` (D029).
+- Journal des décisions D001 à D036.
 
 ## En cours
-- Relance d'E0 sur GPU (lancement 2, sawti-run version 15, commit c0f7093) : en cours, avec les empreintes, les IC et le tableau qualité/coût.
+- Rien sur Kaggle. Prochain travail : script d'entraînement.
 
 ## Contraintes (D030)
 - Seul l'Excel du prof (`4A-Initiation.xlsx`, projet n°6 + feuille « Directives ») est obligatoire. Le cahier des charges (généré par Claude) est un document de travail ; ses choix peuvent changer avec une raison écrite.
@@ -26,10 +28,9 @@
 - Licence MoulSot (seulement pour publier le modèle).
 
 ## Prochaines étapes (semaine 11)
-1. Données figées (après régénération et empreintes).
-2. Script d'entraînement (full FT + LoRA, early stopping D023, sélection D025, reprise, MLflow).
-3. E1, puis E3 et E4 r = 16.
-4. Rapport : contexte, données, méthode.
+1. Script d'entraînement (full FT + LoRA, early stopping D023, sélection D025, reprise, MLflow).
+2. E1, puis E3 et E4 r = 16.
+3. Rapport : contexte, données, méthode.
 
 ## Non commité
 - `kaggle/ecoute/` (notebook d'écoute), `kaggle/preview/` (écoute de l'augmentation).
