@@ -14,9 +14,10 @@
 - Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
 - Versions exactes de Kaggle épinglées dans `requirements.txt` (D029).
 - Journal des décisions D001 à D045.
+- Essai court d'E1 réussi (sawti-run version 18, commit 1d04b4c, run MLflow `857f5386b6bc44bca467d3cdef83a3cc`) : 60 pas, coupure au pas 40 puis reprise depuis checkpoint-40 dans le même run ; empreintes OK ; 49 tests passent sur Kaggle (GPU masqués pendant les tests par `tests/conftest.py`, torchao retiré dans le notebook, D029). Mesures : 0,70 s par pas (moyenne, 0,69 s médiane, 20 pas) ; une évaluation sur les 600 extraits : 74 à 80 s ; pic GPU 2,59 Go. Estimations (calculées, non mesurées) : environ 29 min par époque (1 593 pas) ; E1 complet au maximum environ 3,5 h. Quota Kaggle : 30 h GPU par semaine.
 
 ## En cours
-- Script d'entraînement commun E1-E5 écrit (`scripts/train.py`, `src/sawti_asr/train/`, `configs/experiments/e1_fullft.yaml`, D037), tests CPU ajoutés, commité et poussé ; essai court lancé sur Kaggle (version 16, en file d'attente GPU), E1 complet après accord d'Amine.
+- Script d'entraînement commun E1-E5 écrit (`scripts/train.py`, `src/sawti_asr/train/`, `configs/experiments/e1_fullft.yaml`, D037), tests CPU ajoutés, commité et poussé ; essai court réussi (version 18) ; E1 complet lancé le 29/11/2026 au soir avec l'accord d'Amine.
 
 ## Contraintes (D030)
 - Ordre : E1 → E3 → E4 → E2, une par nuit (D038). Bonus : points de bascule du CS (D040). HITL : D041. Leçons de VoxaPlus : D042.
@@ -28,14 +29,13 @@
 - LoRA sur q_proj, v_proj ; bonus q, k, v, o (D035). Rapport : planning jusqu'en S13, HITL obligatoire (D036).
 
 ## Bloqué / en attente
-- 2 expériences en parallèle sur les 2 GPU : décision avec les chiffres de l'essai E1.
+- 2 expériences en parallèle sur les 2 GPU : décision à prendre ; chiffres de l'essai disponibles (2,59 Go de pic, E1 environ 3,5 h au maximum sur un GPU).
 - Réponse des encadrants : mots français en latin ? ampleur du Human-in-the-Loop ? grille de notation ? règle de l'ENSAM sur l'IA ?
 - Licence MoulSot (seulement pour publier le modèle).
 
 ## Prochaines étapes (semaine 11)
-1. Essai court d'E1 sur Kaggle (lancé, version 16, en file d'attente GPU).
-2. Une expérience par nuit, lancée le soir (D038) : E1, puis E3, E4 r = 16, puis E2.
-3. Rapport : contexte, données, méthode.
+1. Une expérience par nuit, lancée le soir (D038) : E1 (lancé le 29/11/2026), puis E3, E4 r = 16, puis E2.
+2. Rapport : contexte, données, méthode.
 
 ## Non commité
 - `07_guide_nouveau_projet.md` : hors Git (`.gitignore`, D039).
