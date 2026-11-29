@@ -38,3 +38,4 @@
 | D034 | Pas de seuils de gain : gain relatif réel avec IC (D025 inchangée) | en vigueur |
 | D035 | LoRA sur q_proj et v_proj ; bonus q, k, v, o | en vigueur |
 | D036 | Corrections pour le rapport (planning S13, HITL obligatoire) | en vigueur |
+| D037 | Validation pendant l'entraînement (sous-ensemble fixe de 600), 3 meilleurs checkpoints réévalués, un seul GPU | en vigueur |
