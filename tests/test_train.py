@@ -198,3 +198,19 @@ def test_lora_n_entraine_que_les_adaptateurs(petit_projet):
     entraines, total = count_parameters(model)
     assert 0 < entraines < total
     assert all("lora_" in n for n, p in model.named_parameters() if p.requires_grad)
+
+
+def test_essai_coupe_puis_repris_sans_test_ni_termine(petit_projet):
+    from sawti_asr.train.runner import DONE_FILE, TRIAL_FILE, run_experiment
+
+    racine, cfg = petit_projet
+    out = racine / "run_essai"
+    c = cfg(max_steps=4, eval_steps=2, save_steps=2)
+    s1 = run_experiment(c, output_dir=out, tracking=False, trial=True, stop_after=2)
+    assert s1["stopped_at"] == 2 and (out / "checkpoint-2").exists()
+    assert not (out / TRIAL_FILE).exists()                      # coupé avant la fin
+    s2 = run_experiment(cfg(max_steps=4, eval_steps=2, save_steps=2), output_dir=out,
+                        tracking=False, trial=True)
+    assert s2["resumed_from"].endswith("checkpoint-2") and s2["final_step"] == 4
+    assert s2["essai"] and "test" not in s2 and s2["timing"]["n_steps"] == 2
+    assert (out / TRIAL_FILE).exists() and not (out / DONE_FILE).exists()
