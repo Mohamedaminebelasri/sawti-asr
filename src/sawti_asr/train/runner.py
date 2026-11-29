@@ -13,6 +13,10 @@ Déroulé :
      validation propre complète (D025).
   5. Le modèle retenu va dans le Model Registry, puis est évalué UNE fois sur les
      jeux de test (même code qu'E0). Un fichier `termine.json` empêche une 2e mesure.
+
+Mode essai (`trial=True`) : run MLflow « <exp>-essai », étapes 1 à 4 seulement. Ni
+test, ni Model Registry, ni `termine.json` (un `essai.json` à la place, qui ne bloque
+rien). `stop_after` arrête l'entraînement à ce pas, comme une coupure de session.
 """
 from __future__ import annotations
 
@@ -37,6 +41,7 @@ from .model import load_checkpoint, load_for_training
 log = logging.getLogger(__name__)
 
 DONE_FILE = "termine.json"
+TRIAL_FILE = "essai.json"
 COST_FILE = "cout.json"
 
 
@@ -53,6 +58,53 @@ def make_compute_metrics(tokenizer, references: list[str], text_cfg: dict):
         return {"wer": m["wer"], "cer": m["cer"]}
 
     return compute
+
+
+def make_timing_callback(tracker):
+    """Durée de chaque pas d'entraînement (sans les évaluations) et de chaque évaluation."""
+    from transformers import TrainerCallback
+
+    class Timing(TrainerCallback):
+        def __init__(self):
+            self.steps: list[float] = []
+            self.evals: list[float] = []
+            self._t = None
+
+        def on_step_begin(self, args, state, control, **kw):
+            self._t = time.time()
+
+        def on_step_end(self, args, state, control, **kw):
+            if self._t is not None:
+                self.steps.append(time.time() - self._t)
+                tracker.log_metrics({"time/step_seconds": self.steps[-1]}, step=state.global_step)
+                self._t = None
+
+        def on_evaluate(self, args, state, control, metrics=None, **kw):
+            if metrics and "eval_runtime" in metrics:
+                self.evals.append(float(metrics["eval_runtime"]))
+
+        def summary(self) -> dict:
+            s = np.asarray(self.steps[1:] or self.steps)  # le 1er pas inclut le démarrage
+            return {"n_steps": len(self.steps),
+                    "step_seconds_mean": float(s.mean()) if len(s) else None,
+                    "step_seconds_median": float(np.median(s)) if len(s) else None,
+                    "eval_seconds": self.evals}
+
+    return Timing()
+
+
+def make_stop_callback(step: int):
+    """Arrête l'entraînement (avec sauvegarde) au pas `step` : simule une coupure."""
+    from transformers import TrainerCallback
+
+    class StopAt(TrainerCallback):
+        def on_step_end(self, args, state, control, **kw):
+            if state.global_step >= step:
+                control.should_save = True
+                control.should_training_stop = True
+            return control
+
+    return StopAt()
 
 
 def _read_json(path: Path) -> dict:
@@ -100,7 +152,7 @@ def training_arguments(cfg: dict, output_dir: Path, cuda: bool):
 
 
 def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool = True,
-                   tracking: bool = True) -> dict:
+                   tracking: bool = True, trial: bool = False, stop_after: int | None = None) -> dict:
     """Entraîne, choisit le checkpoint, l'enregistre et l'évalue sur les tests. Renvoie un résumé."""
     import torch
     from datasets import load_from_disk
@@ -111,6 +163,8 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
     out = Path(output_dir or tc["output_dir"])
     out.mkdir(parents=True, exist_ok=True)
     done = out / DONE_FILE
+    if trial and done.exists():
+        raise RuntimeError(f"{out} contient l'expérience réelle ({DONE_FILE}) : autre dossier pour l'essai.")
     if done.exists():
         log.warning("%s existe : expérience déjà terminée et testée, rien n'est relancé "
                     "(le test ne se mesure qu'une fois, D025).", done)
@@ -146,16 +200,19 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
     params = count_parameters(model)
 
     short = cfg["model"]["name"].rstrip("/").split("/")[-1]
-    tracker = Tracker(tracking, cfg["mlflow"]["experiment"], f"{exp}_{short}", out)
+    run_name = f"{exp.lower()}-essai" if trial else f"{exp}_{short}"
+    tracker = Tracker(tracking, cfg["mlflow"]["experiment"], run_name, out)
     with tracker:
         tracker.set_tags({"experiment_id": exp, "model": cfg["model"]["name"], "device": device,
-                          "validation_pendant_entrainement": kind})
+                          "validation_pendant_entrainement": kind, "essai": trial})
         tracker.log_params(cfg)
         tracker.log_metrics({"data/train_n": len(train), "data/val_train_n": len(val_eval),
                              "data/val_full_n": len(data["validation"])})
         reset_gpu_peak_memory()
 
         # ------------------------------------------------------------ entraînement
+        timing = make_timing_callback(tracker)
+        extra = [make_stop_callback(int(stop_after))] if stop_after else []
         trainer = Seq2SeqTrainer(
             model=model, args=training_arguments(cfg, out, cuda),
             train_dataset=train_ds, eval_dataset=eval_ds,
@@ -163,7 +220,7 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
             compute_metrics=make_compute_metrics(processor.tokenizer, list(val_eval["text"]), cfg["text"]),
             callbacks=[EarlyStoppingCallback(early_stopping_patience=int(tc["early_stopping_patience"])),
                        make_keep_best_callback(int(tc["keep_best_checkpoints"])),
-                       make_mlflow_callback(tracker)],
+                       make_mlflow_callback(tracker), timing, *extra],
         )
         last = last_checkpoint(out) if resume else None
         if last:
@@ -176,6 +233,13 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
         _write_json(out / COST_FILE, cost)
         history = trainer.state.log_history
         final_step = trainer.state.global_step
+        times = timing.summary()
+        tracker.log_metrics({"time/step_seconds_mean": times["step_seconds_mean"] or 0.0,
+                             "time/gpu_peak_gb_session": gpu_peak_memory_gb()})
+        if stop_after and int(stop_after) <= final_step < trainer.state.max_steps:
+            log.warning("Arrêt volontaire au pas %d (coupure simulée) : relancer pour reprendre.", final_step)
+            return {"experiment_id": exp, "run_id": tracker.run_id, "stopped_at": final_step,
+                    "resumed_from": str(last) if last else None, "timing": times, "cost": cost}
         top = best_checkpoints(out, history, int(tc["keep_best_checkpoints"]))
         if not top:
             raise RuntimeError(f"Aucun checkpoint évalué dans {out} : rien à choisir.")
@@ -214,6 +278,18 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
         tracker.log_metrics({"selection/step": best["step"],
                              **{f"selection/{k}": v for k, v in best.items() if k.endswith("_wer")}})
         log.info("Checkpoint retenu (meilleur WER sur la validation propre complète) : %s", best)
+
+        if trial:  # essai : ni Model Registry, ni test, ni termine.json
+            cost["gpu_peak_gb"] = max(cost["gpu_peak_gb"], gpu_peak_memory_gb())
+            tracker.log_metrics({"cost/train_seconds": cost["train_seconds"],
+                                 "cost/val_final_seconds": t_val, "cost/gpu_peak_gb": cost["gpu_peak_gb"]})
+            summary = {"experiment_id": exp, "essai": True, "run_id": tracker.run_id,
+                       "final_step": final_step, "resumed_from": str(last) if last else None,
+                       "checkpoint": best["checkpoint"], "selection": best, "timing": times,
+                       "val_final_seconds": t_val, "cost": cost,
+                       "eval_history": [h for h in history if "eval_wer" in h]}
+            _write_json(out / TRIAL_FILE, summary)
+            return summary
 
         # ------------------------------------------------------------ registre
         version = None
