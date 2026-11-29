@@ -169,6 +169,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **torch :** Kaggle a `2.11.0+cu130` ; on écrit `torch==2.11.0`, qui accepte cette version locale (PEP 440) sans réinstaller torch. Sur Colab (D032), vérifier la version de torch avant d'installer.
 - **Pas encore figés :** accelerate, jiwer, pyyaml, pandas, pytest (absents de `versions.txt`) : bornes gardées, à relever plus tard.
 - **Pourquoi :** des résultats reproductibles ; E0 v15 a tourné avec exactement ces versions.
+- **torchao (29/11/2026) :** l'image Kaggle contient torchao 0.10.0 ; peft 0.21.2 refuse torchao < 0.16.0 et bloque LoRA (erreur vue à l'essai E1, version 17). Le projet ne se sert pas de torchao : le notebook `kaggle/sawti_run.ipynb` le désinstalle (`pip uninstall -y torchao`) après l'installation et avant les tests.
 
 ## D030 — Source des contraintes
 - **Date :** 28/11/2026. **Statut :** en vigueur.
