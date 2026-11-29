@@ -71,9 +71,15 @@ def eval_sets(cfg: dict) -> dict:
     from datasets import load_from_disk
 
     from ..augment.noisy_sets import NOISY_SETS, spec
+    from ..data.subset import SUBSET_NAME, validation_for_training
 
     proc = load_from_disk(cfg["paths"]["processed"])
     jeux = {k: proc[k] for k in proc if k.startswith("test_")}
+    # Sous-ensemble fixe de la validation évalué pendant l'entraînement (D037)
+    if cfg.get("validation_eval") and "validation" in proc:
+        val, kind = validation_for_training(proc["validation"], cfg)
+        if kind == "subset":
+            jeux[SUBSET_NAME] = val
     for which in NOISY_SETS:
         prefixe = "test_noisy" if which == "test" else "validation_noisy"
         for k, ds in load_from_disk(spec(cfg, which)["path"]).items():
@@ -81,8 +87,12 @@ def eval_sets(cfg: dict) -> dict:
     return dict(sorted(jeux.items()))
 
 
-def write_manifests(jeux: dict, dossier: str | Path) -> list[dict]:
-    """Écrit un manifeste par jeu et l'index des empreintes globales."""
+def write_manifests(jeux: dict, dossier: str | Path, merge: bool = False) -> list[dict]:
+    """Écrit un manifeste par jeu et l'index des empreintes globales.
+
+    `merge=True` : garde dans l'index les jeux déjà enregistrés et non fournis
+    (ajout d'un seul jeu sans reconstruire les autres).
+    """
     dossier = Path(dossier)
     dossier.mkdir(parents=True, exist_ok=True)
     resume = []
@@ -91,7 +101,11 @@ def write_manifests(jeux: dict, dossier: str | Path) -> list[dict]:
         (dossier / f"{nom}.tsv").write_text("\n".join([ENTETE, *lignes]) + "\n", encoding="utf-8")
         heures = sum(float(l.split("\t")[1]) for l in lignes) / 3600
         resume.append({"jeu": nom, "n": len(lignes), "heures": round(heures, 3), "sha256": global_hash(lignes)})
-    texte = ["jeu\tn\theures\tsha256"] + [f"{r['jeu']}\t{r['n']}\t{r['heures']}\t{r['sha256']}" for r in resume]
+    lignes_index = {r["jeu"]: f"{r['jeu']}\t{r['n']}\t{r['heures']}\t{r['sha256']}" for r in resume}
+    if merge and (dossier / INDEX).exists():
+        for l in (dossier / INDEX).read_text(encoding="utf-8").strip().splitlines()[1:]:
+            lignes_index.setdefault(l.split("\t")[0], l)
+    texte = ["jeu\tn\theures\tsha256"] + [lignes_index[k] for k in sorted(lignes_index)]
     (dossier / INDEX).write_text("\n".join(texte) + "\n", encoding="utf-8")
     return resume
 
