@@ -27,7 +27,7 @@ def _noises(folds=(1, 2, 3, 4), per_fold=3):
 
 def _cfg(**probs):
     cfg = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml")
-    for name in ("speed", "pitch", "noise"):
+    for name in ("speed", "pitch", "gain", "noise"):
         cfg["augment"][name]["prob"] = probs.get(name, 0.0)
     return cfg
 
@@ -140,3 +140,28 @@ def test_spec_augment_torch():
     feats = torch.ones(1, 80, 3000)
     out = aug.spec_augment(feats, n_frames=300)
     assert out.shape == feats.shape and feats.min().item() == 1.0
+
+
+def test_gain_dans_la_plage_et_sans_ecretage():
+    cfg = _cfg(gain=1.0)
+    assert cfg["augment"]["gain"]["db"] == [-20, 6]
+    aug = build_augmenter(cfg, split="train", noises=_noises())
+    x = _speech()
+    for _ in range(30):
+        y = aug.augment_audio(x)
+        g = aug.last["gain_db"]
+        assert -20 <= g <= 6 and len(y) == len(x)
+        assert np.abs(y).max() <= 1.0 + 1e-6                 # jamais d'écrêtage
+        attendu = x * 10 ** (g / 20)
+        if np.abs(attendu).max() <= 1.0:
+            assert np.allclose(y, attendu, atol=1e-5)
+    fort = (0.9 * x / np.abs(x).max()).astype(np.float32)   # +6 dB ferait dépasser 1
+    for _ in range(30):
+        assert np.abs(aug.augment_audio(fort)).max() <= 1.0 + 1e-6
+
+
+def test_gain_jamais_hors_train():
+    aug = build_augmenter(_cfg(gain=1.0), split="validation", noises=_noises())
+    x = _speech()
+    assert np.array_equal(aug.augment_audio(x), x)
+
