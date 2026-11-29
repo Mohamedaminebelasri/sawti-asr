@@ -1,0 +1,252 @@
+"""Entraînement commun à E1-E5, piloté par un YAML d'expérience (D023, D025, D037).
+
+Déroulé :
+  1. Entraînement sur le split train. Évaluation tous les eval_steps sur la
+     validation propre (ou son sous-ensemble fixe si elle dépasse 1 000 extraits,
+     D037). JAMAIS le test pendant l'entraînement (D025).
+  2. Au plus num_train_epochs époques ; arrêt anticipé après `early_stopping_patience`
+     évaluations sans progrès du WER (D023). Seuls les k meilleurs checkpoints
+     (+ le dernier, pour la reprise) restent sur le disque.
+  3. Reprise automatique depuis le dernier checkpoint (coupure Kaggle), même run MLflow.
+  4. Les k meilleurs checkpoints sont réévalués sur la validation propre COMPLÈTE et
+     sur la validation bruitée ; le checkpoint retenu = meilleur WER sur la
+     validation propre complète (D025).
+  5. Le modèle retenu va dans le Model Registry, puis est évalué UNE fois sur les
+     jeux de test (même code qu'E0). Un fichier `termine.json` empêche une 2e mesure.
+"""
+from __future__ import annotations
+
+import gc
+import json
+import logging
+import time
+from pathlib import Path
+
+import numpy as np
+
+from ..config import set_seed
+from ..data.subset import validation_for_training
+from ..evaluate.metrics import compute_metrics
+from ..evaluate.runner import evaluate_sets, load_test_sets, load_validation_sets
+from ..tracking.mlflow_utils import count_parameters, gpu_peak_memory_gb, reset_gpu_peak_memory
+from ..tracking.tracker import Tracker, make_mlflow_callback
+from .checkpoints import best_checkpoints, last_checkpoint, make_keep_best_callback
+from .data import SpeechCollator, make_transform
+from .model import load_checkpoint, load_for_training
+
+log = logging.getLogger(__name__)
+
+DONE_FILE = "termine.json"
+COST_FILE = "cout.json"
+
+
+def make_compute_metrics(tokenizer, references: list[str], text_cfg: dict):
+    """WER/CER du Trainer, calculés contre les textes d'origine (même normalisation qu'E0)."""
+
+    def compute(pred):
+        ids = np.asarray(pred.predictions)
+        ids = np.where(ids < 0, tokenizer.pad_token_id, ids)  # -100 ajouté entre les lots
+        hyps = tokenizer.batch_decode(ids, skip_special_tokens=True)
+        if len(hyps) != len(references):
+            raise ValueError(f"{len(hyps)} prédictions pour {len(references)} références")
+        m = compute_metrics(references, hyps, text_cfg)
+        return {"wer": m["wer"], "cer": m["cer"]}
+
+    return compute
+
+
+def _read_json(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _write_json(path: Path, data: dict) -> None:
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
+
+
+def training_arguments(cfg: dict, output_dir: Path, cuda: bool):
+    from transformers import Seq2SeqTrainingArguments
+
+    tc = cfg["train"]
+    return Seq2SeqTrainingArguments(
+        output_dir=str(output_dir),
+        per_device_train_batch_size=int(tc["per_device_train_batch_size"]),
+        per_device_eval_batch_size=int(cfg["eval"]["batch_size"]),
+        gradient_accumulation_steps=int(tc["gradient_accumulation_steps"]),
+        learning_rate=float(tc["learning_rate"]),
+        warmup_steps=int(tc.get("warmup_steps", 0)),
+        num_train_epochs=float(tc["num_train_epochs"]),
+        max_steps=int(tc.get("max_steps") or -1),
+        fp16=bool(tc.get("fp16")) and cuda,
+        gradient_checkpointing=bool(tc.get("gradient_checkpointing")),
+        gradient_checkpointing_kwargs={"use_reentrant": False},
+        eval_strategy="steps",
+        eval_steps=int(tc["eval_steps"]),
+        save_strategy="steps",
+        save_steps=int(tc["save_steps"]),
+        logging_steps=int(tc.get("logging_steps", 25)),
+        load_best_model_at_end=True,       # requis par l'arrêt anticipé
+        metric_for_best_model="wer",
+        greater_is_better=False,
+        save_total_limit=None,             # remplacé par make_keep_best_callback (k meilleurs + dernier)
+        predict_with_generate=True,
+        generation_max_length=None,        # -> generation_config.max_new_tokens (comme E0)
+        remove_unused_columns=False,       # with_transform a besoin des colonnes audio/text
+        label_names=["labels"],
+        report_to="none",                  # MLflow : notre propre callback
+        seed=int(cfg["seed"]),
+        dataloader_num_workers=int(tc.get("dataloader_num_workers", 0)),
+        use_cpu=not cuda,
+    )
+
+
+def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool = True,
+                   tracking: bool = True) -> dict:
+    """Entraîne, choisit le checkpoint, l'enregistre et l'évalue sur les tests. Renvoie un résumé."""
+    import torch
+    from datasets import load_from_disk
+    from transformers import EarlyStoppingCallback, Seq2SeqTrainer
+
+    tc = cfg["train"]
+    exp = cfg["experiment_id"]
+    out = Path(output_dir or tc["output_dir"])
+    out.mkdir(parents=True, exist_ok=True)
+    done = out / DONE_FILE
+    if done.exists():
+        log.warning("%s existe : expérience déjà terminée et testée, rien n'est relancé "
+                    "(le test ne se mesure qu'une fois, D025).", done)
+        return _read_json(done)
+
+    if torch.cuda.device_count() > 1:
+        raise RuntimeError("Plusieurs GPU visibles : lancer par scripts/train.py, qui force "
+                           "CUDA_VISIBLE_DEVICES=0 avant d'importer torch (D037).")
+    cuda = torch.cuda.is_available()
+    device = "cuda" if cuda else "cpu"
+    set_seed(int(cfg["seed"]))
+
+    # ---------------------------------------------------------------- données
+    data = load_from_disk(cfg["paths"]["processed"])
+    train = data["train"]
+    n_max = tc.get("max_train_samples")
+    if n_max:
+        train = train.shuffle(seed=int(cfg["seed"])).select(range(min(int(n_max), len(train))))
+    val_eval, kind = validation_for_training(data["validation"], cfg)
+    log.info("Train : %d extraits. Validation pendant l'entraînement : %d extraits (%s, "
+             "validation propre complète : %d).", len(train), len(val_eval), kind, len(data["validation"]))
+
+    model, processor = load_for_training(cfg)
+    model.generation_config.max_new_tokens = int(cfg["eval"]["max_new_tokens"])
+    augmenter = None
+    if (cfg.get("augment") or {}).get("enabled"):
+        from ..augment.augmenter import build_augmenter
+
+        augmenter = build_augmenter(cfg, split="train")
+    max_lab = int(tc.get("max_label_length", 448))
+    train_ds = train.with_transform(make_transform(processor, augmenter, max_lab, int(cfg["seed"])))
+    eval_ds = val_eval.with_transform(make_transform(processor, None, max_lab))
+    params = count_parameters(model)
+
+    short = cfg["model"]["name"].rstrip("/").split("/")[-1]
+    tracker = Tracker(tracking, cfg["mlflow"]["experiment"], f"{exp}_{short}", out)
+    with tracker:
+        tracker.set_tags({"experiment_id": exp, "model": cfg["model"]["name"], "device": device,
+                          "validation_pendant_entrainement": kind})
+        tracker.log_params(cfg)
+        tracker.log_metrics({"data/train_n": len(train), "data/val_train_n": len(val_eval),
+                             "data/val_full_n": len(data["validation"])})
+        reset_gpu_peak_memory()
+
+        # ------------------------------------------------------------ entraînement
+        trainer = Seq2SeqTrainer(
+            model=model, args=training_arguments(cfg, out, cuda),
+            train_dataset=train_ds, eval_dataset=eval_ds,
+            data_collator=SpeechCollator(processor, model.config.decoder_start_token_id),
+            compute_metrics=make_compute_metrics(processor.tokenizer, list(val_eval["text"]), cfg["text"]),
+            callbacks=[EarlyStoppingCallback(early_stopping_patience=int(tc["early_stopping_patience"])),
+                       make_keep_best_callback(int(tc["keep_best_checkpoints"])),
+                       make_mlflow_callback(tracker)],
+        )
+        last = last_checkpoint(out) if resume else None
+        if last:
+            log.info("Reprise depuis %s", last)
+        t0 = time.time()
+        trainer.train(resume_from_checkpoint=str(last) if last else None)
+        cost = _read_json(out / COST_FILE)
+        cost["train_seconds"] = cost.get("train_seconds", 0.0) + (time.time() - t0)
+        cost["gpu_peak_gb"] = max(cost.get("gpu_peak_gb", 0.0), gpu_peak_memory_gb())
+        _write_json(out / COST_FILE, cost)
+        history = trainer.state.log_history
+        final_step = trainer.state.global_step
+        top = best_checkpoints(out, history, int(tc["keep_best_checkpoints"]))
+        if not top:
+            raise RuntimeError(f"Aucun checkpoint évalué dans {out} : rien à choisir.")
+        del trainer, model
+        gc.collect()
+        if cuda:
+            torch.cuda.empty_cache()
+
+        # ------------------------------------------------------------ choix (D025)
+        dtype = torch.float16 if cuda else torch.float32
+        val_sets = load_validation_sets(cfg)
+        res_dir = Path(cfg["paths"]["results"]) / exp.lower()
+        res_dir.mkdir(parents=True, exist_ok=True)
+        table, t_val = [], 0.0
+        for step, wer_sub, path in top:
+            m, proc = load_checkpoint(path, cfg, device, dtype)
+            rows, t = evaluate_sets(val_sets, m, proc, cfg, device, dtype, with_ci=False,
+                                    log_metrics=tracker.log_metrics, step=step)
+            t_val += t
+            row = {"step": step, "checkpoint": path.name, "val_train_wer": wer_sub}
+            row.update({f"{r['split']}_wer": r["wer"] for r in rows})
+            noisy = [r["wer"] for r in rows if r["split"].startswith("validation_noisy_")]
+            if noisy:
+                row["validation_noisy_mean_wer"] = float(np.mean(noisy))
+                tracker.log_metrics({"validation_noisy_mean/wer": row["validation_noisy_mean_wer"]}, step)
+            table.append(row)
+            del m
+        best = min(table, key=lambda r: (r["validation_wer"], r["val_train_wer"], r["step"]))
+        sel_path = out / best["checkpoint"]
+        import pandas as pd
+
+        sel_file = res_dir / "checkpoints_validation.csv"
+        pd.DataFrame(table).to_csv(sel_file, index=False)
+        tracker.log_artifact(str(sel_file))
+        tracker.set_tags({"checkpoint_retenu": best["checkpoint"]})
+        tracker.log_metrics({"selection/step": best["step"],
+                             **{f"selection/{k}": v for k, v in best.items() if k.endswith("_wer")}})
+        log.info("Checkpoint retenu (meilleur WER sur la validation propre complète) : %s", best)
+
+        # ------------------------------------------------------------ registre
+        version = None
+        reg = cfg.get("registry") or {}
+        if reg.get("enabled"):
+            m32, proc = load_checkpoint(sel_path, cfg, "cpu")
+            version = tracker.register_model(m32, proc, reg["name"])
+            del m32
+
+        # ------------------------------------------------------------ test (une seule fois)
+        model, proc = load_checkpoint(sel_path, cfg, device, dtype)
+        rows, t_test = evaluate_sets(
+            load_test_sets(cfg), model, proc, cfg, device, dtype, out_dir=res_dir,
+            file_prefix=f"{short}_", log_metrics=tracker.log_metrics,
+            log_artifact=tracker.log_artifact)
+        metrics_file = res_dir / f"{short}_metrics.csv"
+        pd.DataFrame(rows).to_csv(metrics_file, index=False)
+        tracker.log_artifact(str(metrics_file))
+
+        # ------------------------------------------------------------ coûts
+        cost["gpu_peak_gb"] = max(cost["gpu_peak_gb"], gpu_peak_memory_gb())
+        trainable, total = params
+        tracker.log_metrics({
+            "cost/params_trained": float(trainable), "cost/params_total": float(total),
+            "cost/params_trained_pct": 100.0 * trainable / total if total else 0.0,
+            "cost/train_seconds": cost["train_seconds"],
+            "cost/eval_seconds": t_test,              # même définition qu'E0 : transcription des tests
+            "cost/val_final_seconds": t_val,
+            "cost/gpu_peak_gb": cost["gpu_peak_gb"],
+        })
+        summary = {"experiment_id": exp, "run_id": tracker.run_id, "final_step": final_step,
+                   "resumed_from": str(last) if last else None, "checkpoint": best["checkpoint"],
+                   "selection": best, "registry_version": version,
+                   "test": {r["split"]: r["wer"] for r in rows}, "cost": cost}
+        _write_json(done, summary)
+    return summary
