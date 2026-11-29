@@ -12,7 +12,11 @@ augment:
     prob: 0.3
     semitones: [-2, 2]
 
-  noise:                        # bruit ESC-50 ajouté après vitesse et pitch
+  gain:                         # volume (D043) : locuteurs de -15 à -41 dBFS (docs/ECOUTE.md)
+    prob: 0.5
+    db: [-20, 6]                # gain tiré uniformément ; pic ramené à 1 s'il dépasse (pas d'écrêtage)
+
+  noise:                        # bruit ESC-50 ajouté après vitesse, pitch et gain
     prob: 0.5
     snr_db: [0, 20]             # SNR tiré uniformément dans cette plage
     folds: [1, 2, 3, 4]         # JAMAIS le fold de test (noise.test_fold = 5)
