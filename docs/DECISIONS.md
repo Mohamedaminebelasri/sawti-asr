@@ -215,5 +215,6 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Reprise :** relancer la même commande repart du dernier checkpoint du dossier de sortie et rouvre le même run MLflow (`mlflow_run_id.txt`) ; le temps d'entraînement est cumulé entre sessions (`cout.json`).
 - **Coûts :** `cost/train_seconds` = entraînement + évaluations périodiques ; `cost/eval_seconds` = transcription des tests (même définition qu'E0) ; `cost/val_final_seconds` = réévaluation des 3 checkpoints.
 - **Warmup (non fixé par D004) :** 200 pas de montée linéaire du taux d'apprentissage, choisi par Amine le 29/11/2026.
+- **Essai court (`--trial`) :** run MLflow « <exp>-essai », sans mesure sur les tests, sans Model Registry, sans `termine.json` (un `essai.json` à la place) ; `--stop-after N` simule une coupure pour tester la reprise ; `--eval-steps` change l'intervalle d'évaluation et de checkpoint pour l'essai seulement.
 - **Rejeté :** évaluer toute la validation à chaque évaluation (plus de deux fois plus d'extraits à chaque fois) ; évaluer sur le test pendant l'entraînement (D025) ; `save_total_limit` seul.
 
