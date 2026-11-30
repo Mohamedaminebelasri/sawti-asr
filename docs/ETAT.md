@@ -13,11 +13,12 @@
 - Écoute d'Amine du 29/11/2026 et vérifications dans `docs/ECOUTE.md` : F1 (train) très fort, 32 % de ses extraits avec un pic ≥ 0,99 ; F2 (validation) très faible, −40,9 dBFS ; M3 (test) dans la moyenne. Jeux bruités : pas d'écrêtage, mais 20 % (test) et 26 % (validation) des extraits à 0 dB rendus plus faibles par la normalisation du pic. Aucune donnée modifiée.
 - Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
 - Versions exactes de Kaggle épinglées dans `requirements.txt` (D029).
-- Journal des décisions D001 à D045.
-- Essai court d'E1 réussi (sawti-run version 18, commit 1d04b4c, run MLflow `857f5386b6bc44bca467d3cdef83a3cc`) : 60 pas, coupure au pas 40 puis reprise depuis checkpoint-40 dans le même run ; empreintes OK ; 49 tests passent sur Kaggle (GPU masqués pendant les tests par `tests/conftest.py`, torchao retiré dans le notebook, D029). Mesures : 0,70 s par pas (moyenne, 0,69 s médiane, 20 pas) ; une évaluation sur les 600 extraits : 74 à 80 s ; pic GPU 2,59 Go. Estimations (calculées, non mesurées) : environ 29 min par époque (1 593 pas) ; E1 complet au maximum environ 3,5 h. Quota Kaggle : 30 h GPU par semaine.
+- Journal des décisions D001 à D047.
+- Essai court d'E1 réussi (sawti-run version 18, commit 1d04b4c, run MLflow `857f5386b6bc44bca467d3cdef83a3cc`) : 60 pas, coupure au pas 40 puis reprise depuis checkpoint-40 dans le même run ; empreintes OK ; 49 tests passent sur Kaggle (GPU masqués pendant les tests par `tests/conftest.py`, torchao retiré dans le notebook, D029). Mesures : 0,70 s de calcul GPU par pas (moyenne, 20 pas : ce chiffre ne compte pas la préparation des données) ; une évaluation sur les 600 extraits : 74 à 80 s ; pic GPU 2,59 Go. Quota Kaggle : 30 h GPU par semaine.
+- E1 v1 (patience 2, arrêté au pas 1800) : sawti-run version 19, run MLflow `8b4be50ad1a544489de8f105771c9da1` (https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/8b4be50ad1a544489de8f105771c9da1), Model Registry `sawti-whisper-base-e1` version 1. Arrêt anticipé au pas 1800 (1,13 époque sur 5), checkpoint retenu : 1800 (WER validation propre complète 0,632). WER test (IC 95 %) : propre 0,542 (0,527–0,558) ; spontané 0,645 (0,632–0,660) ; CS 0,698 (0,642–0,798) ; externe 0,776 (0,762–0,793) ; bruité 20 dB 0,603 (0,574–0,637) ; 10 dB 0,672 (0,650–0,699) ; 5 dB 0,745 (0,718–0,782) ; 0 dB 0,875 (0,827–0,934). CER : propre 0,199 ; spontané 0,252 ; CS 0,307 ; externe 0,344 ; bruité 0,236 / 0,289 / 0,355 / 0,500. Gain relatif de WER sur E0 (bootstrap apparié) : de 45,8 % (spontané) à 60,6 % (20 dB). Boucles sur le test propre : 0 / 2 000 (E0 : 32) → pas d'anti-répétition (D024). Latin sur le test CS : 66 / 194 prédictions (E0 : 3). Coûts : 72 593 920 paramètres entraînés ; entraînement 4 239 s ; test 862 s ; pic GPU 3,09 Go. Temps réel environ 2,0 s par pas hors évaluations (et non 0,70 s) ; une expérience qui irait jusqu'aux 5 époques prendrait au maximum environ 6 h. Patience trop courte : remplacé par E1 v2 comme référence (D047) ; E1 v1 reste dans MLflow.
 
 ## En cours
-- Script d'entraînement commun E1-E5 écrit (`scripts/train.py`, `src/sawti_asr/train/`, `configs/experiments/e1_fullft.yaml`, D037), tests CPU ajoutés, commité et poussé ; essai court réussi (version 18) ; E1 complet lancé le 29/11/2026 au soir avec l'accord d'Amine.
+- Script d'entraînement commun E1-E5 écrit (`scripts/train.py`, `src/sawti_asr/train/`, `configs/experiments/e1_fullft.yaml`, D037), tests CPU ajoutés, commité et poussé ; essai court réussi (version 18) ; E1 v1 terminé (version 19). Diagnostic de la vitesse (2,0 s par pas au lieu de 0,70 s) en cours, puis E1 v2 (patience 4, D047) le 30/11/2026 au soir.
 
 ## Contraintes (D030)
 - Ordre : E1 → E3 → E4 → E2, une par nuit (D038). Bonus : points de bascule du CS (D040). HITL : D041. Leçons de VoxaPlus : D042.
@@ -29,12 +30,12 @@
 - LoRA sur q_proj, v_proj ; bonus q, k, v, o (D035). Rapport : planning jusqu'en S13, HITL obligatoire (D036).
 
 ## Bloqué / en attente
-- 2 expériences en parallèle sur les 2 GPU : décision à prendre ; chiffres de l'essai disponibles (2,59 Go de pic, E1 environ 3,5 h au maximum sur un GPU).
+- 2 expériences en parallèle sur les 2 GPU : décision à prendre (pic GPU d'E1 v1 : 3,09 Go ; une expérience au maximum environ 6 h sur un GPU).
 - Réponse des encadrants : mots français en latin ? ampleur du Human-in-the-Loop ? grille de notation ? règle de l'ENSAM sur l'IA ?
 - Licence MoulSot (seulement pour publier le modèle).
 
 ## Prochaines étapes (semaine 11)
-1. Une expérience par nuit, lancée le soir (D038) : E1 (lancé le 29/11/2026), puis E3, E4 r = 16, puis E2.
+1. Une expérience par nuit, lancée le soir (D038) : E1 v2 (patience 4, D047), puis E3, E4 r = 16, puis E2.
 2. Rapport : contexte, données, méthode.
 
 ## Non commité
