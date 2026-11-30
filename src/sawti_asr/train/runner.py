@@ -35,7 +35,7 @@ from ..evaluate.runner import evaluate_sets, load_test_sets, load_validation_set
 from ..tracking.mlflow_utils import count_parameters, gpu_peak_memory_gb, reset_gpu_peak_memory
 from ..tracking.tracker import Tracker, make_mlflow_callback
 from .checkpoints import best_checkpoints, last_checkpoint, make_keep_best_callback
-from .data import SpeechCollator, make_transform
+from .data import SpeechCollator, make_transform, read_augment_stats
 from .model import load_checkpoint, load_for_training
 
 log = logging.getLogger(__name__)
@@ -213,7 +213,9 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
 
         augmenter = build_augmenter(cfg, split="train")
     max_lab = int(tc.get("max_label_length", 448))
-    train_ds = train.with_transform(make_transform(processor, augmenter, max_lab, int(cfg["seed"])))
+    aug_stats_dir = out / "augment_stats" if augmenter is not None else None  # D053
+    train_ds = train.with_transform(make_transform(processor, augmenter, max_lab, int(cfg["seed"]),
+                                                   stats_dir=aug_stats_dir))
     eval_ds = val_eval.with_transform(make_transform(processor, None, max_lab))
     params = count_parameters(model)
 
@@ -254,6 +256,10 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
         times = timing.summary()
         tracker.log_metrics({"time/step_seconds_mean": times["step_seconds_mean"] or 0.0,
                              "time/gpu_peak_gb_session": gpu_peak_memory_gb()})
+        aug_stats = read_augment_stats(aug_stats_dir) if aug_stats_dir is not None else {}
+        if aug_stats:  # E2, E4 : extraits dont le pic dépassait 1 après vitesse/pitch (D053)
+            log.info("Augmentation : %s", aug_stats)
+            tracker.log_metrics({f"augment/{k}": float(v) for k, v in aug_stats.items()})
         if stop_after and int(stop_after) <= final_step < trainer.state.max_steps:
             log.warning("Arrêt volontaire au pas %d (coupure simulée) : relancer pour reprendre.", final_step)
             return {"experiment_id": exp, "run_id": tracker.run_id, "stopped_at": final_step,
@@ -304,7 +310,7 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
             summary = {"experiment_id": exp, "essai": True, "run_id": tracker.run_id,
                        "final_step": final_step, "resumed_from": str(last) if last else None,
                        "checkpoint": best["checkpoint"], "selection": best, "timing": times,
-                       "val_final_seconds": t_val, "cost": cost,
+                       "val_final_seconds": t_val, "cost": cost, "augment_stats": aug_stats,
                        "eval_history": [h for h in history if "eval_wer" in h]}
             _write_json(out / TRIAL_FILE, summary)
             return summary
@@ -341,6 +347,7 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
         summary = {"experiment_id": exp, "run_id": tracker.run_id, "final_step": final_step,
                    "resumed_from": str(last) if last else None, "checkpoint": best["checkpoint"],
                    "selection": best, "registry_version": version,
-                   "test": {r["split"]: r["wer"] for r in rows}, "cost": cost}
+                   "test": {r["split"]: r["wer"] for r in rows}, "cost": cost,
+                   "augment_stats": aug_stats}
         _write_json(done, summary)
     return summary
