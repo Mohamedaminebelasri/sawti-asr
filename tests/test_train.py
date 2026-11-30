@@ -486,3 +486,21 @@ def test_check_augment_etapes_et_eval(petit_projet):
     assert set(a["plis_de_bruit"]) <= {1, 2, 3, 4}
     e = ca.check_eval_untouched(c, data, proc, n=3)
     assert e["validation_features_identiques"] == "3/3" and all(e["augmenteur_inactif_hors_train"].values())
+
+
+def test_e2_compteurs_d_augmentation_dans_le_resume(petit_projet):
+    """Entraînement avec augmentation (sans bruit : pas d'ESC-50 en test) : les compteurs
+    sont additionnés et rangés dans le résumé de l'essai (D053)."""
+    from sawti_asr.train.runner import TRIAL_FILE, run_experiment
+
+    racine, cfg = petit_projet
+    out = racine / "run_aug"
+    c = cfg(max_steps=2, eval_steps=2, save_steps=2)
+    c["augment"] = load_config("configs/augment.yaml")["augment"]
+    c["augment"]["noise"]["prob"] = 0.0
+    c["augment"]["pitch"]["prob"] = 1.0
+    s = run_experiment(c, output_dir=out, tracking=False, trial=True)
+    st = s["augment_stats"]
+    assert st["extraits"] >= 4 and st["vitesse_ou_pitch"] == st["extraits"]   # 2 pas x lots de 2
+    assert 0 <= st["vitesse_pitch_depasse_1"] <= st["vitesse_ou_pitch"]
+    assert json.loads((out / TRIAL_FILE).read_text(encoding="utf-8"))["augment_stats"] == st
