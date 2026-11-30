@@ -7,7 +7,7 @@
 | D003 | Modèle whisper-base | en vigueur (complétée par D033) |
 | D004 | Hyperparamètres de départ | en vigueur |
 | D005 | Plan d'expériences E0-E5 et priorités | en vigueur |
-| D006 | Sources de données et rejets | en vigueur |
+| D006 | Sources de données et rejets | en vigueur (licence MoulSot-Full non déclarée, vérifiée le 30/11/2026) |
 | D007 | Langue forcée « ar » | en vigueur |
 | D008 | Prétraitement audio | en vigueur |
 | D009 | Normalisation du texte | en vigueur |
@@ -41,9 +41,9 @@
 | D037 | Validation pendant l'entraînement (sous-ensemble fixe de 600), 3 meilleurs checkpoints réévalués, un seul GPU | en vigueur |
 | D038 | Ordre des expériences : une par nuit, E1 → E3 → E4 → E2 | en vigueur |
 | D039 | kaggle/ecoute/ et kaggle/preview/ dans Git ; guide hors Git | en vigueur |
-| D040 | Bonus : points de bascule du CS ; test caché optionnel ; pas de graines multiples | en vigueur |
+| D040 | Bonus : points de bascule du CS ; test caché optionnel ; pas de graines multiples | en vigueur (analyse CS faite pour E0 et E1 v1) |
 | D041 | Human-in-the-Loop : confiance par mot, calibration, boucles à un humain, AUC | en vigueur |
-| D042 | Leçons de VoxaPlus : normalisation du leaderboard, fiche du modèle, références, oubli du français | en vigueur |
+| D042 | Leçons de VoxaPlus : normalisation du leaderboard, fiche du modèle, références, oubli du français | en vigueur (WER leaderboard calculé pour E0 et E1 v1) |
 | D043 | Augmentation de gain −20 à +6 dB, p = 0,5, train seulement (E2, E4) | en vigueur |
 | D044 | Normalisation du pic gardée dans les jeux bruités (documentée) | en vigueur |
 | D045 | PC d'Amine (RTX 3050 4 Go) : démo, Docker, petits tests ; pas d'entraînement E1-E5 ni de Whisper small | en vigueur |
