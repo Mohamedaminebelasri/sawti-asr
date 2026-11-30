@@ -1,9 +1,10 @@
 """File d'attente Kaggle : lancement, surveillance et relance automatiques (D049, CLAUDE.md règle 13).
 
-Règle (t = heure du premier lancement) :
-  - QUEUED depuis plus de 5 min -> annuler puis relancer la MÊME configuration ; recommencer
-    tant que le notebook n'a pas démarré ;
-  - à t + 30 min sans démarrage -> annuler la dernière version, ne plus relancer, prévenir Amine ;
+Règle (t = heure du premier lancement ; réglages du 30/11/2026) :
+  - QUEUED depuis plus de 15 min -> annuler puis relancer la MÊME configuration ; recommencer
+    tant que le notebook n'a pas démarré, au plus 8 relances ;
+  - à t + 2 h sans démarrage (ou après la 8e relance) -> annuler la dernière version, ne plus
+    relancer, prévenir Amine (tentatives ; options : réessayer plus tard ou Colab Pro) ;
   - dès RUNNING : plus aucune annulation, surveillance seulement jusqu'à la fin.
 Sécurités : une seule version active (relance seulement après l'annulation confirmée) ;
 configuration figée au premier lancement (copie + empreinte SHA-256, donc même GPU T4) ;
@@ -11,7 +12,7 @@ chaque tentative est notée dans le journal. L'API Kaggle ne sait pas annuler : 
 se fait sur kaggle.com dans Chrome (règle 11) ; ce script dit QUAND annuler.
 
   python scripts/kaggle_watch.py lancer      # copie kaggle/ -> instantané figé, pousse, journal neuf
-  python scripts/kaggle_watch.py surveiller  # code 0 fini, 1 erreur, 10 à annuler, 20 abandon, 3 annulé
+  python scripts/kaggle_watch.py surveiller  # code 0 fini, 1 erreur, 10 à annuler et relancer, 20 abandon, 3 annulé
   python scripts/kaggle_watch.py relancer    # après l'annulation : vérifie, repousse l'instantané
   python scripts/kaggle_watch.py rapport     # tentatives : heure, version, statuts
 Journal et instantané : kaggle/output/attente/ (hors Git).
@@ -33,8 +34,9 @@ KERNEL = "mohamedaminebelasri7/sawti-run"
 KERNEL_DIR = Path("kaggle")
 STATE_DIR = Path("kaggle/output/attente")
 FILES = ("sawti_run.ipynb", "kernel-metadata.json")  # la configuration poussée
-QUEUE_LIMIT_S = 5 * 60
-TOTAL_LIMIT_S = 30 * 60
+QUEUE_LIMIT_S = 15 * 60     # relance après 15 min en file (D049, 30/11/2026)
+TOTAL_LIMIT_S = 2 * 3600    # arrêt total à t + 2 h
+MAX_RELAUNCHES = 8          # au plus 8 relances
 POLL_S = 60
 
 QUEUED, RUNNING, COMPLETE, ERROR = "QUEUED", "RUNNING", "COMPLETE", "ERROR"
@@ -44,10 +46,12 @@ EXIT = {"fini": 0, "erreur": 1, "annule": 3, "annuler": 10, "abandon": 20}
 
 # ------------------------------------------------------------------ logique pure (testée)
 def decide(status: str | None, now: float, t0: float, pushed_at: float, started: bool,
-           queue_limit: float = QUEUE_LIMIT_S, total_limit: float = TOTAL_LIMIT_S) -> str:
+           relaunches: int = 0, queue_limit: float = QUEUE_LIMIT_S,
+           total_limit: float = TOTAL_LIMIT_S, max_relaunches: int = MAX_RELAUNCHES) -> str:
     """Action à faire : attendre, surveiller, annuler (puis relancer), abandon, fini, erreur, annule.
 
     `started` : le notebook a déjà été vu en RUNNING (alors plus jamais d'annulation).
+    `relaunches` : relances déjà faites (tentatives − 1).
     """
     if status == COMPLETE:
         return "fini"
@@ -61,7 +65,7 @@ def decide(status: str | None, now: float, t0: float, pushed_at: float, started:
         if now - t0 >= total_limit:
             return "abandon"
         if now - pushed_at > queue_limit:
-            return "annuler"
+            return "abandon" if relaunches >= max_relaunches else "annuler"
     return "attendre"
 
 
@@ -123,6 +127,9 @@ class Journal:
             return True
         return False
 
+    def relaunches(self) -> int:
+        return max(len(self.data.get("tentatives", [])) - 1, 0)
+
     def started(self) -> bool:
         return any(s == RUNNING for a in self.data["tentatives"] for _, s in a["statuts"])
 
@@ -181,10 +188,12 @@ def cmd_surveiller(a) -> int:
         if j.note(st, now):
             j.save()
             print(f"{hhmm(now)} version {j.last['version']} {st}", flush=True)
-        action = decide(st, now, j.data["t0"], j.last["lancee"], j.started())
+        action = decide(st, now, j.data["t0"], j.last["lancee"], j.started(), j.relaunches())
         if action in ("annuler", "abandon"):
             if action == "abandon":
-                j.data["fin"] = "abandon : pas démarré à t + 30 min"
+                why = ("t + 2 h" if now - j.data["t0"] >= TOTAL_LIMIT_S
+                       else f"{MAX_RELAUNCHES} relances")
+                j.data["fin"] = f"abandon : pas démarré ({why}) ; options : réessayer plus tard ou Colab Pro"
                 j.save()
             print(f"{hhmm(now)} ACTION {action.upper()} version {j.last['version']}", flush=True)
             return EXIT[action]
@@ -200,7 +209,9 @@ def cmd_relancer(a) -> int:
     if j.data.get("fin"):
         raise SystemExit(f"Journal clos ({j.data['fin']}) : pas de relance.")
     if time.time() - j.data["t0"] >= TOTAL_LIMIT_S:
-        raise SystemExit("t + 30 min dépassé : pas de relance (D049).")
+        raise SystemExit("t + 2 h dépassé : pas de relance (D049).")
+    if j.relaunches() >= MAX_RELAUNCHES:
+        raise SystemExit(f"{MAX_RELAUNCHES} relances déjà faites : pas de relance (D049).")
     deadline = time.time() + 180
     while True:  # l'annulation doit être prise en compte : jamais deux versions actives
         st = get_status(j.data["kernel"])
