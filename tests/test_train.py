@@ -349,3 +349,40 @@ def test_e3_lora_apprend_avec_gradient_checkpointing(petit_projet, tmp_path):
     assert all(b < a for a, b in zip(avec, avec[1:])), avec      # la perte baisse à chaque pas
     assert avec[-1] < avec[0] - 0.05
     assert all(torch.equal(p, geles[n]) for n, p in model.named_parameters() if n in geles)
+
+
+# ------------------------------------------------------------------ E3b, E3c : lr de LoRA (D052)
+@pytest.mark.parametrize("fichier,lr,ident", [("e3b_lora_lr5e-4.yaml", 5e-4, "E3b"),
+                                             ("e3c_lora_lr2e-4.yaml", 2e-4, "E3c")])
+def test_e3b_e3c_seul_le_lr_change(fichier, lr, ident):
+    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
+    e3 = load_config(*base, "configs/experiments/e3_lora.yaml")
+    ex = load_config(*base, f"configs/experiments/{fichier}")
+    assert float(ex["train"]["learning_rate"]) == lr and float(e3["train"]["learning_rate"]) == 1e-3
+    assert ex["experiment_id"] == ident and ex["registry"]["name"] == f"sawti-whisper-base-{ident.lower()}"
+    for c in (e3, ex):  # champs qui nomment l'expérience, pas des réglages
+        for k in ("experiment_id", "description"):
+            c.pop(k)
+        c["train"].pop("learning_rate"), c["train"].pop("output_dir"), c["registry"].pop("name")
+    assert ex == e3                                               # tout le reste est identique
+
+
+def test_notebook_kaggle_separe(tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("mk", Path("scripts/make_kernel.py"))
+    mk = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mk)
+    d = mk.make_kernel("sawti-run-e3b", "configs/experiments/e3b_lora_lr5e-4.yaml", dest_root=tmp_path)
+    meta = json.loads((d / "kernel-metadata.json").read_text(encoding="utf-8"))
+    src = json.loads(Path("kaggle/kernel-metadata.json").read_text(encoding="utf-8"))
+    assert meta["id"].endswith("/sawti-run-e3b") and meta["id"] != src["id"]
+    for k in ("enable_gpu", "dataset_sources", "is_private", "enable_internet"):
+        assert meta[k] == src[k]                                  # même GPU, mêmes secrets
+    a = json.loads(Path("kaggle/sawti_run.ipynb").read_text(encoding="utf-8"))["cells"]
+    b = json.loads((d / "sawti_run.ipynb").read_text(encoding="utf-8"))["cells"]
+    diff = [i for i, (x, y) in enumerate(zip(a, b)) if x["source"] != y["source"]]
+    assert len(a) == len(b) and len(diff) == 1                   # seule la cellule COMMANDES change
+    cmd = "".join(b[diff[0]]["source"])
+    assert "configs/experiments/e3b_lora_lr5e-4.yaml --output-dir /kaggle/working/e3b" in cmd
