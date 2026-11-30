@@ -247,3 +247,20 @@ def test_mesure_de_vitesse_et_options_de_lecture(petit_projet, tmp_path):
     assert b["par_lot_s"]["n"] == 2
     d = bench.bench_trainer(c, "w0-off", 4, tmp_path)
     assert d["pas"] == 4 and d["mlflow_par_pas"] is False and d["pas_reel_s"]["n"] == 1
+
+
+def test_temps_par_pas_envoye_tous_les_logging_steps(tmp_path):
+    from types import SimpleNamespace
+
+    from sawti_asr.tracking.tracker import Tracker
+    from sawti_asr.train.runner import make_timing_callback
+
+    tracker = Tracker(False, "x", "x", tmp_path)
+    cb = make_timing_callback(tracker)
+    args = SimpleNamespace(logging_steps=25)
+    for step in range(1, 51):
+        state = SimpleNamespace(global_step=step)
+        cb.on_step_begin(args, state, None)
+        cb.on_step_end(args, state, None)
+    envois = [s for k, _, s in tracker.metrics if k == "time/step_seconds"]
+    assert envois == [25, 50] and len(cb.steps) == 50     # 2 envois, 50 durées gardées
