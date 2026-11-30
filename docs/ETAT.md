@@ -16,7 +16,7 @@
 - Notes pour le rapport : `docs/NOTES_RAPPORT.md`, à compléter après chaque étape (D050, CLAUDE.md règle 14). Prédictions des tests et tableaux d'analyse d'E0 et d'E1 v1 dans MLflow.
 - Journal des décisions D001 à D050. D046 est réservée aux notebooks reproductibles (consigne de l'encadrant, à faire plus tard).
 - Vitesse corrigée (D048) : la cause était l'envoi du temps par pas à DagsHub à chaque pas ; désormais tous les 25 pas. Vérifié sur Kaggle (version 23) : 0,68 s par pas au lieu de 1,71 s. Une expérience complète prend au maximum environ 3 h.
-- File d'attente Kaggle gérée automatiquement (D049, CLAUDE.md règle 13) : annulation et relance après 5 min en file, abandon à t + 30 min ; outil `scripts/kaggle_watch.py`.
+- File d'attente Kaggle gérée automatiquement (D049, CLAUDE.md règle 13) : relance après 15 min en file, au plus 8 relances, arrêt à t + 2 h (réglages assouplis le 30/11/2026) ; outil `scripts/kaggle_watch.py`.
 - Mesures complémentaires sur CPU (30/11/2026), avec les prédictions d'E0 (v15) et d'E1 v1 (v19) :
   - WER « leaderboard » (D042) : E1 v1 propre 0,542, spontané 0,643, CS 0,696, externe 0,765 ; écart avec notre WER au plus 0,026. Le leaderboard ne met pas le latin en minuscules ; son dépôt ne déclare pas de licence.
   - Code-switching (D040), E1 v1 sur test_cs_moulsot : PIER 0,902 [0,840–0,963] contre WER 0,698 ; erreur aux bascules 0,768 contre 0,685 ailleurs (écart non significatif) ; latin produit 3,1 % des mots (référence 8,6 %), 38 % corrects.
