@@ -386,3 +386,102 @@ def test_notebook_kaggle_separe(tmp_path):
     assert len(a) == len(b) and len(diff) == 1                   # seule la cellule COMMANDES change
     cmd = "".join(b[diff[0]]["source"])
     assert "configs/experiments/e3b_lora_lr5e-4.yaml --output-dir /kaggle/working/e3b" in cmd
+
+
+# ------------------------------------------------------------------ E2, E4 : augmentation (D053)
+def _sans(c, *cles):
+    for k in cles:
+        sec, _, champ = k.rpartition(".")
+        (c[sec] if sec else c).pop(champ)
+    return c
+
+
+@pytest.mark.parametrize("sans_aug,avec_aug,ident", [("e1_fullft.yaml", "e2_fullft_aug.yaml", "E2"),
+                                                    ("e3_lora.yaml", "e4_lora_aug.yaml", "E4")])
+def test_e2_e4_seule_l_augmentation_change(sans_aug, avec_aug, ident):
+    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
+    a = load_config(*base, f"configs/experiments/{sans_aug}")
+    b = load_config(*base, f"configs/experiments/{avec_aug}")
+    assert not a["augment"]["enabled"] and b["augment"]["enabled"]
+    assert b["experiment_id"] == ident and b["registry"]["name"] == f"sawti-whisper-base-{ident.lower()}"
+    cles = ["experiment_id", "description", "augment.enabled", "train.output_dir", "registry.name"]
+    if ident == "E4":
+        assert b["train"]["learning_rate"] is None                  # à fixer (D052)
+        cles.append("train.learning_rate")
+    else:
+        assert float(b["train"]["learning_rate"]) == 1e-5
+    assert _sans(b, *cles) == _sans(a, *cles)                       # tout le reste est identique
+
+
+def test_lr_d_e4_a_fixer_bloque_le_lancement():
+    import os
+    import subprocess
+    import sys
+
+    env = {**os.environ, "PYTHONPATH": "src"}
+    run = lambda *x: subprocess.run([sys.executable, "scripts/train.py", "--exp",  # noqa: E731
+                                     "configs/experiments/e4_lora_aug.yaml", *x],
+                                    capture_output=True, text=True, env=env, timeout=120)
+    r = run("--no-tracking")
+    assert r.returncode == 2 and "learning_rate est à fixer" in r.stderr
+    r = run("--learning-rate", "1e-3", "--no-tracking")
+    assert r.returncode == 2 and "--learning-rate n'est permis qu'avec --trial" in r.stderr
+    r = run("--trial", "--no-tracking")
+    assert r.returncode == 2 and "learning_rate est à fixer" in r.stderr
+
+
+def test_nouvelle_graine_a_chaque_epoque_et_par_processus(monkeypatch):
+    from types import SimpleNamespace
+
+    import torch.utils.data as tud
+
+    from sawti_asr.augment.augmenter import Augmenter
+    from sawti_asr.train import data as td
+
+    aug = Augmenter({"enabled": False})
+    tirages = {}
+    for epoque, base in enumerate((1000, 2000)):          # torch : nouvelle base à chaque époque
+        for wid in (0, 1):
+            monkeypatch.setattr(tud, "get_worker_info", lambda w=wid, b=base: SimpleNamespace(id=w, seed=b + w))
+            td._reseed_for_worker(aug, 42)
+            tirages[(epoque, wid)] = aug.rng.random()
+            td._reseed_for_worker(aug, 42)                  # même processus : pas de nouvelle graine
+            assert aug._worker_seed == base + wid
+    assert len(set(tirages.values())) == 4                  # différent entre époques et entre processus
+    monkeypatch.setattr(tud, "get_worker_info", lambda: SimpleNamespace(id=0, seed=1000))
+    td._reseed_for_worker(aug, 42)
+    aug2 = Augmenter({"enabled": False})
+    td._reseed_for_worker(aug2, 42)
+    assert aug.rng.random() == aug2.rng.random()            # reproductible
+
+
+def test_check_augment_etapes_et_eval(petit_projet):
+    import importlib.util
+    from pathlib import Path
+
+    from datasets import load_from_disk
+
+    from sawti_asr.augment.augmenter import Augmenter
+    from sawti_asr.augment.noise_bank import NoiseClip
+    from sawti_asr.train.model import load_for_training
+
+    spec = importlib.util.spec_from_file_location("ca", Path("scripts/check_augment.py"))
+    ca = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ca)
+    _, cfg = petit_projet
+    c = cfg()
+    c["augment"] = load_config("configs/augment.yaml")["augment"]
+    for k in ("speed", "pitch", "gain", "noise"):
+        c["augment"][k]["prob"] = 1.0
+    rng = np.random.default_rng(0)
+    bruits = [NoiseClip((0.05 * rng.standard_normal(16000 * 3)).astype(np.float32), "bruit", f"{f}-1-A-0.wav")
+              for f in (1, 2, 3, 4)]
+    aug = Augmenter(c["augment"], noises=bruits, seed=0)
+    data = load_from_disk(c["paths"]["processed"])
+    _, proc = load_for_training(c)
+    a = ca.check_steps(data["train"], aug, proc, 4, 0)
+    assert a["n_erreurs"] == 0 and a["gain_depasse_1"] == 0
+    assert all(a["part_par_etape"][k] == 1.0 for k in ("speed_rate", "pitch_semitones", "gain_db", "snr_db", "spec_masks"))
+    assert set(a["plis_de_bruit"]) <= {1, 2, 3, 4}
+    e = ca.check_eval_untouched(c, data, proc, n=3)
+    assert e["validation_features_identiques"] == "3/3" and all(e["augmenteur_inactif_hors_train"].values())
