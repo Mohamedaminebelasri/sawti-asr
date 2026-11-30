@@ -52,3 +52,4 @@
 | D049 | File d'attente Kaggle : relancer après 15 min en file, au plus 8 relances, arrêt à t + 2 h (scripts/kaggle_watch.py) | en vigueur (assouplie le 30/11/2026) |
 | D050 | docs/NOTES_RAPPORT.md complété après chaque étape ; prédictions et analyses dans MLflow | en vigueur |
 | D051 | E3 : LoRA sur q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, lr 1e-3 ; 2 162 688 paramètres entraînés (2,89 %) | en vigueur |
+| D052 | lr de LoRA revu : E3b 5e-4 et E3c 2e-4 (même arrêt pour tous) ; meilleur lr choisi sur la validation pour E4 | en vigueur |
