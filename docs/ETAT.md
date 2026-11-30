@@ -13,7 +13,8 @@
 - Écoute d'Amine du 29/11/2026 et vérifications dans `docs/ECOUTE.md` : F1 (train) très fort, 32 % de ses extraits avec un pic ≥ 0,99 ; F2 (validation) très faible, −40,9 dBFS ; M3 (test) dans la moyenne. Jeux bruités : pas d'écrêtage, mais 20 % (test) et 26 % (validation) des extraits à 0 dB rendus plus faibles par la normalisation du pic. Aucune donnée modifiée.
 - Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
 - Versions exactes de Kaggle épinglées dans `requirements.txt` (D029).
-- Journal des décisions D001 à D047.
+- Journal des décisions D001 à D047, et D049 (D048, vitesse : en cours).
+- File d'attente Kaggle gérée automatiquement (D049, CLAUDE.md règle 13) : annulation et relance après 5 min en file, abandon à t + 30 min ; outil `scripts/kaggle_watch.py`.
 - Mesures complémentaires sur CPU (30/11/2026), avec les prédictions d'E0 (v15) et d'E1 v1 (v19) :
   - WER « leaderboard » (D042) : E1 v1 propre 0,542, spontané 0,643, CS 0,696, externe 0,765 ; écart avec notre WER au plus 0,026. Le leaderboard ne met pas le latin en minuscules ; son dépôt ne déclare pas de licence.
   - Code-switching (D040), E1 v1 sur test_cs_moulsot : PIER 0,902 [0,840–0,963] contre WER 0,698 ; erreur aux bascules 0,768 contre 0,685 ailleurs (écart non significatif) ; latin produit 3,1 % des mots (référence 8,6 %), 38 % corrects.
