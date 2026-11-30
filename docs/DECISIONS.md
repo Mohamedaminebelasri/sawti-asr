@@ -125,12 +125,13 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Pourquoi :** deux incidents (commits mélangés, versions Kaggle 7 et 8 lancées en même temps).
 
 ## D023 — Durée d'entraînement
-- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Date :** 28/11/2026. **Statut :** en vigueur ; patience passée de 2 à 4 évaluations par D047.
 - **Choix :** early stopping sur le WER de validation, 5 époques au maximum, arrêt après 2 évaluations sans progrès, meilleur checkpoint gardé ; même règle pour toutes les expériences.
 
 ## D024 — Anti-répétition au décodage
-- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Date :** 28/11/2026. **Statut :** en vigueur ; condition vérifiée le 30/11/2026 : anti-répétition non nécessaire.
 - **Choix :** pas de `repetition_penalty` ni `no_repeat_ngram_size`, SAUF si E1 a autant ou plus de prédictions en boucle qu'E0 (plus de 3 fois trop longues : 32 sur 2 000 sur le test propre). Dans ce cas : réglage pour toutes les expériences et E0 relancé.
+- **Résultat (30/11/2026) :** E1 v1 a 0 boucle sur 2 000 sur le test propre (E0 : 32). L'anti-répétition n'est pas nécessaire ; E0 n'est pas relancé.
 
 ## D025 — Sélection du modèle
 - **Date :** 28/11/2026. **Statut :** en vigueur.
@@ -267,3 +268,9 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Tâches conseillées sur le PC :** transcription avec Whisper-base, démo HITL (Gradio + SQLite), Docker, petits tests de code sur GPU, tests sur CPU.
 - **À ne pas faire sur le PC :** entraînement d'E1 à E5 (reste sur Kaggle T4, pour des coûts comparables) ; Whisper small (mémoire trop juste).
 - **Règle :** quand une tâche peut tourner sur le PC, la proposer à Amine avant de la lancer.
+
+## D047 — Patience de l'arrêt anticipé : 4 évaluations
+- **Date :** 30/11/2026. **Statut :** en vigueur. Modifie D023.
+- **Choix :** l'entraînement s'arrête après 4 évaluations sans progrès du WER (au lieu de 2), pour E1 à E5 (même règle pour toutes). Évaluation tous les 200 pas sur les 600 extraits de validation, 5 époques au maximum : inchangés.
+- **Pourquoi :** dans E1 v1 (patience 2, arrêté au pas 1800, 1,13 époque), le WER des 600 extraits varie beaucoup d'une évaluation à l'autre (0,637 → 0,713 → 0,650 aux pas 1400, 1600 et 1800) alors que la perte de validation baisse sans arrêt (1,095 au pas 200 → 0,653 au pas 1800). Décision prise sur la validation, jamais sur le test (D025).
+- **Conséquence :** E1 v1 reste dans MLflow pour la transparence (run `8b4be50ad1a544489de8f105771c9da1`, Model Registry `sawti-whisper-base-e1` version 1). La référence des gains devient E1 v2 (patience 4).
