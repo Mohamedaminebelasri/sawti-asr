@@ -165,3 +165,34 @@ def test_gain_jamais_hors_train():
     x = _speech()
     assert np.array_equal(aug.augment_audio(x), x)
 
+
+
+def test_pic_ramene_a_1_apres_vitesse_et_pitch(monkeypatch):
+    """Vitesse et pitch peuvent faire dépasser 1 : le pic est ramené à 1 sans écrêtage (D053)."""
+    import audiomentations
+
+    class Amplifie:  # simule un vocodeur de phase qui dépasse la pleine échelle
+        def __init__(self, **kw):
+            pass
+
+        def __call__(self, y, sample_rate):
+            return 3.0 * y
+
+    monkeypatch.setattr(audiomentations, "PitchShift", Amplifie)
+    aug = build_augmenter(_cfg(pitch=1.0), "train", noises=_noises())
+    x = _speech(1.0)
+    x = x / np.abs(x).max() * 0.9                     # pic 0,9 avant, 2,7 après le « pitch »
+    y = aug.augment_audio(x)
+    assert aug.last["peak_after_speed_pitch"] == pytest.approx(2.7, rel=1e-5)
+    assert np.abs(y).max() == pytest.approx(1.0, rel=1e-6)
+    np.testing.assert_allclose(y, 3.0 * x / 2.7, rtol=1e-5, atol=1e-7)  # forme gardée, pas d'écrêtage
+
+
+def test_pic_inchange_si_vitesse_et_pitch_restent_sous_1():
+    aug = build_augmenter(_cfg(speed=1.0, pitch=1.0), "train", noises=_noises())
+    for _ in range(5):
+        y = aug.augment_audio(_speech(1.0))
+        assert aug.last["peak_after_speed_pitch"] <= 1.0 and np.abs(y).max() <= 1.0
+    aug = build_augmenter(_cfg(gain=1.0), "train", noises=_noises())
+    aug.augment_audio(_speech(1.0))
+    assert "peak_after_speed_pitch" not in aug.last   # ni vitesse ni pitch : rien à mesurer
