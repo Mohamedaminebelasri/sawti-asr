@@ -240,7 +240,9 @@ pic GPU 2,46 Go (E1 : 3,09 Go).
 - Causes probables : (1) lr 1e-3 trop fort pour Whisper-base : chez Nareddy et al. 2025, 1e-3 est
   optimal pour Medium et Small mais « entraîne parfois une dégradation » pour Base et Tiny (indice
   faible : sur Base, 1e-3 reste le meilleur pour la plupart de leurs normalisations) ; LoRA devient
-  instable sans un lr approprié (He et al. 2024). (2) Le WER de validation peut remonter alors que la
+  instable sans un lr approprié, et un rang plus élevé est plus sensible au lr (He et al. 2024,
+  section 3.3, Finding 3 : au rang 8, 1e-3 donne le meilleur résultat ; aux rangs plus hauts, un lr plus
+  bas stabilise ; étude sur du texte, T5 sur SuperNI). (2) Le WER de validation peut remonter alors que la
   perte baisse, ce qui déclenche l'arrêt anticipé trop tôt (déjà vu sur E1 v1).
 - Décision : même règle d'arrêt pour toutes les expériences (patience 4 sur le WER) ; seul le lr de
   LoRA est revu : E3b 5e-4, E3c 2e-4, en parallèle. Le meilleur des trois (sur la validation propre
@@ -419,7 +421,7 @@ Augmentation (D020) :
 
 LoRA (D051, D052) :
 - Analyzing and Fine-Tuning Whisper Models for Multilingual Pilot Speech Transcription in the Cockpit (Nareddy et al. 2025) : https://arxiv.org/abs/2506.21990 (tableaux 12 à 15 : lr de LoRA par taille de Whisper)
-- Parameter Efficient Instruction Tuning: An Empirical Study (He et al. 2024) : https://arxiv.org/abs/2411.16775
+- Parameter Efficient Instruction Tuning: An Empirical Study (He et al. 2024) : https://arxiv.org/abs/2411.16775 (section 3.3, Finding 3 : un rang LoRA plus élevé est plus sensible au lr)
 - Thinking Machines Lab, « LoRA Without Regret » (2025) : https://thinkingmachines.ai/blog/lora/
 - LoRA Learns Less and Forgets Less (Biderman et al. 2024) : https://arxiv.org/abs/2405.09673
 - Towards Rehearsal-Free Multilingual ASR: A LoRA-based Case Study on Whisper (Xu et al. 2024) : https://arxiv.org/abs/2408.10680
