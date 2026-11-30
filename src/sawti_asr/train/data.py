@@ -18,15 +18,22 @@ SR = 16000
 
 def _reseed_for_worker(augmenter, seed: int) -> None:
     """Chaque processus de lecture reçoit une copie de l'augmenteur : sans nouvelle
-    graine, tous les processus tireraient les mêmes augmentations."""
+    graine, tous les processus tireraient les mêmes augmentations.
+
+    Graine = (seed, graine torch du processus). torch donne à chaque processus une graine
+    nouvelle à CHAQUE époque (base tirée par le processus principal) et différente par
+    processus : les augmentations changent d'une époque à l'autre et entre processus,
+    et restent reproductibles avec la graine du Trainer. (Avant : seed + 1000 x (id + 1),
+    la même à chaque époque quand les processus sont recréés.)
+    """
     try:
         from torch.utils.data import get_worker_info
     except ImportError:
         return
     info = get_worker_info()
-    if info is not None and getattr(augmenter, "_worker_id", None) != info.id:
-        augmenter.rng = np.random.default_rng(seed + 1000 * (info.id + 1))
-        augmenter._worker_id = info.id
+    if info is not None and getattr(augmenter, "_worker_seed", None) != info.seed:
+        augmenter.rng = np.random.default_rng([int(seed), int(info.seed)])
+        augmenter._worker_seed = info.seed
 
 
 def make_transform(processor, augmenter=None, max_label_length: int = 448, seed: int = 42):
