@@ -93,7 +93,8 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 | E1 | full fine-tuning, sans augmentation (baseline) | v1 fait (v19) ; **v2 fait (v29) = référence** (D047) |
 | E2 | full fine-tuning + augmentation | bonus prioritaire |
 | E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | fait (sawti-run-e3 v1) |
-| E4 | LoRA + augmentation, r = 16 (bonus r = 8 et 32) | à faire |
+| E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | prêts, nuit du 01/12/2026 |
+| E4 | LoRA + augmentation, r = 16, meilleur lr des E3 (bonus r = 8 et 32) | à faire |
 | E5 | dosage du bruit | bonus |
 
 Ordre : E1 → E3 → E4 → E2, une par nuit, lancées vers 18 h (D005, D038).
@@ -231,6 +232,19 @@ Coûts : 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) ; entraîneme
 14 évaluations d'environ 1 min 20 comprises) ; 1,03 s par pas de calcul (plus lent qu'E1 : 0,69 s) ;
 réévaluation finale 1 277 s ; transcription des tests 665 s ; commande complète 6 211 s (1 h 44) ;
 pic GPU 2,46 Go (E1 : 3,09 Go).
+
+### Analyse d'E3 et nouveau plan pour LoRA (D052)
+
+- E3 (lr 1e-3) s'est arrêté à 1,76 époque, avec un WER du sous-ensemble très instable (0,638 → 0,762
+  → 0,649 aux pas 2400, 2600, 2800) alors que la perte de validation baissait encore (0,733 → 0,715 → 0,699).
+- Causes probables : (1) lr 1e-3 trop fort pour Whisper-base : chez Nareddy et al. 2025, 1e-3 est
+  optimal pour Medium et Small mais « entraîne parfois une dégradation » pour Base et Tiny (indice
+  faible : sur Base, 1e-3 reste le meilleur pour la plupart de leurs normalisations) ; LoRA devient
+  instable sans un lr approprié (He et al. 2024). (2) Le WER de validation peut remonter alors que la
+  perte baisse, ce qui déclenche l'arrêt anticipé trop tôt (déjà vu sur E1 v1).
+- Décision : même règle d'arrêt pour toutes les expériences (patience 4 sur le WER) ; seul le lr de
+  LoRA est revu : E3b 5e-4, E3c 2e-4, en parallèle. Le meilleur des trois (sur la validation propre
+  complète, jamais le test) sert pour E4. E3 reste dans le rapport.
 
 ### Tableau qualité / coût (D028)
 
@@ -403,7 +417,9 @@ Augmentation (D020) :
 - Pranida et al. 2025 (gains forts à faible SNR).
 - « No Pitch Left Behind » 2023 (pitch et équilibre de genre).
 
-LoRA (D051) :
+LoRA (D051, D052) :
+- Analyzing and Fine-Tuning Whisper Models for Multilingual Pilot Speech Transcription in the Cockpit (Nareddy et al. 2025) : https://arxiv.org/abs/2506.21990 (tableaux 12 à 15 : lr de LoRA par taille de Whisper)
+- Parameter Efficient Instruction Tuning: An Empirical Study (He et al. 2024) : https://arxiv.org/abs/2411.16775
 - Thinking Machines Lab, « LoRA Without Regret » (2025) : https://thinkingmachines.ai/blog/lora/
 - LoRA Learns Less and Forgets Less (Biderman et al. 2024) : https://arxiv.org/abs/2405.09673
 - Towards Rehearsal-Free Multilingual ASR: A LoRA-based Case Study on Whisper (Xu et al. 2024) : https://arxiv.org/abs/2408.10680
