@@ -196,3 +196,30 @@ def test_pic_inchange_si_vitesse_et_pitch_restent_sous_1():
     aug = build_augmenter(_cfg(gain=1.0), "train", noises=_noises())
     aug.augment_audio(_speech(1.0))
     assert "peak_after_speed_pitch" not in aug.last   # ni vitesse ni pitch : rien à mesurer
+
+
+def test_compteurs_ecrits_et_additionnes(tmp_path, monkeypatch):
+    """Pics au-dessus de 1 après vitesse/pitch comptés par processus, puis additionnés (D053)."""
+    import audiomentations
+
+    from sawti_asr.train.data import read_augment_stats, write_augment_stats
+
+    class Amplifie:
+        def __init__(self, **kw):
+            pass
+
+        def __call__(self, y, sample_rate):
+            return 3.0 * y
+
+    monkeypatch.setattr(audiomentations, "PitchShift", Amplifie)
+    aug = build_augmenter(_cfg(pitch=1.0), "train", noises=_noises())
+    x = _speech(1.0)
+    aug.augment_audio(0.2 * x / np.abs(x).max())        # pic 0,6 après pitch : pas de dépassement
+    aug.augment_audio(0.9 * x / np.abs(x).max())        # pic 2,7 : dépassement corrigé
+    assert aug.stats == {"extraits": 2, "vitesse_ou_pitch": 2, "vitesse_pitch_depasse_1": 1}
+    write_augment_stats(aug, tmp_path)
+    aug._worker_seed = 123                               # un autre processus (autre époque)
+    write_augment_stats(aug, tmp_path)
+    assert len(list(tmp_path.glob("*.json"))) == 2 and not list(tmp_path.glob("*.tmp"))
+    assert read_augment_stats(tmp_path) == {"extraits": 4, "vitesse_ou_pitch": 4, "vitesse_pitch_depasse_1": 2}
+    assert read_augment_stats(tmp_path / "absent") == {}
