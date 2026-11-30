@@ -1,0 +1,48 @@
+# E2 — comme E1 (e1_fullft.yaml) + augmentation : seule l'augmentation diffère (D005, D020, D043, D053).
+# Chargé après base.yaml, data.yaml et augment.yaml (scripts/train.py).
+experiment_id: E2
+description: Full fine-tuning de whisper-base, avec augmentation, sans LoRA
+
+model:
+  name: openai/whisper-base
+  language: ar                  # langue forcée (D007)
+  task: transcribe
+
+augment:
+  enabled: true                 # E2 : augmentation du train (configs/augment.yaml : vitesse, pitch, gain, bruit, SpecAugment)
+
+lora: null                      # E1 : full fine-tuning (tous les poids)
+
+train:
+  output_dir: checkpoints/e2    # sur Kaggle : --output-dir /kaggle/working/... (gardé entre sessions)
+  learning_rate: 1.0e-5         # full FT (D004)
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 1  # batch effectif 16 (D004)
+  warmup_steps: 200             # montée linéaire du lr sur 200 pas (D037)
+  num_train_epochs: 5           # au plus 5 époques (D023)
+  max_steps: null               # null = num_train_epochs ; un nombre pour un essai court
+  max_train_samples: null       # null = tout le train
+  fp16: true                    # ignoré sans GPU
+  gradient_checkpointing: true
+  eval_steps: 200               # évaluation ET checkpoint tous les 200 pas (D023)
+  save_steps: 200
+  logging_steps: 25
+  early_stopping_patience: 4    # arrêt après 4 évaluations sans progrès du WER (D023, D047)
+  keep_best_checkpoints: 3      # k meilleurs gardés (+ le dernier) puis réévalués (D037)
+  dataloader_num_workers: 2
+  max_label_length: 448         # limite du décodeur de Whisper (jetons)
+
+eval:                           # mêmes réglages qu'E0 pour les jeux de test
+  batch_size: 16
+  max_new_tokens: 225
+  max_samples: null
+  test_sets:
+    - test_clean_doda
+    - test_moulsot
+    - test_cs_moulsot
+    - test_casablanca_all
+  include_noisy: true
+
+registry:
+  enabled: true                 # meilleur modèle -> Model Registry MLflow
+  name: sawti-whisper-base-e2
