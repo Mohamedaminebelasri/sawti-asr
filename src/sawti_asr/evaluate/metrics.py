@@ -19,26 +19,29 @@ SEED = 0
 ALPHA = 0.05
 
 
-def _pairs(references, predictions, text_cfg):
+def _pairs(references, predictions, text_cfg, normalizer=None):
+    """Références et prédictions normalisées. `normalizer` (texte -> texte) remplace
+    notre normalisation (ex. celle du leaderboard, evaluate/leaderboard.py)."""
+    norm = normalizer or (lambda s: normalize_text(s, **text_cfg))
     refs, hyps = [], []
     for r, h in zip(references, predictions):
-        r = normalize_text(r, **text_cfg)
+        r = norm("" if r is None else str(r))
         if not r:
             continue  # une référence vide n'est pas évaluable
         refs.append(r)
-        hyps.append(normalize_text(h, **text_cfg) or _EMPTY)
+        hyps.append(norm("" if h is None else str(h)) or _EMPTY)
     if not refs:
         raise ValueError("Aucune référence non vide à évaluer")
     return refs, hyps
 
 
 def utterance_counts(references: list[str], predictions: list[str],
-                     text_cfg: dict | None = None) -> dict[str, np.ndarray]:
+                     text_cfg: dict | None = None, normalizer=None) -> dict[str, np.ndarray]:
     """Erreurs et longueurs de référence PAR EXTRAIT (mots et caractères).
 
     WER du corpus = somme des erreurs / somme des mots de référence (comme jiwer).
     """
-    refs, hyps = _pairs(references, predictions, text_cfg or {})
+    refs, hyps = _pairs(references, predictions, text_cfg or {}, normalizer)
     c = {k: np.zeros(len(refs)) for k in ("word_err", "word_ref", "char_err", "char_ref")}
     for i, (r, h) in enumerate(zip(refs, hyps)):
         w = jiwer.process_words(r, h)
@@ -69,13 +72,14 @@ def bootstrap_ci(errors, totals, n_boot: int = N_BOOT, seed: int = SEED,
 
 def compute_metrics(references: list[str], predictions: list[str],
                     text_cfg: dict | None = None, with_ci: bool = False,
-                    n_boot: int = N_BOOT, seed: int = SEED) -> dict[str, float]:
-    """WER et CER du corpus ; avec `with_ci`, bornes de l'IC à 95 % de chacun."""
+                    n_boot: int = N_BOOT, seed: int = SEED, normalizer=None) -> dict[str, float]:
+    """WER et CER du corpus ; avec `with_ci`, bornes de l'IC à 95 % de chacun.
+    `normalizer` : autre normalisation (par défaut la nôtre, `text_cfg`)."""
     text_cfg = text_cfg or {}
-    refs, hyps = _pairs(references, predictions, text_cfg)
+    refs, hyps = _pairs(references, predictions, text_cfg, normalizer)
     out = {"wer": jiwer.wer(refs, hyps), "cer": jiwer.cer(refs, hyps), "n": len(refs)}
     if with_ci:
-        c = utterance_counts(references, predictions, text_cfg)
+        c = utterance_counts(references, predictions, text_cfg, normalizer)
         out["wer_ci_low"], out["wer_ci_high"] = bootstrap_ci(c["word_err"], c["word_ref"], n_boot, seed)
         out["cer_ci_low"], out["cer_ci_high"] = bootstrap_ci(c["char_err"], c["char_ref"], n_boot, seed)
     return out
