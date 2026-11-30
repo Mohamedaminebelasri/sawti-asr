@@ -36,7 +36,7 @@
 | D032 | GPU : Kaggle gratuit pour E0–E4, Colab Pro 10 $ en S12 pour Whisper small | en vigueur |
 | D033 | Whisper-base pour E0–E4, puis Whisper small sur E0 + meilleure configuration | en vigueur |
 | D034 | Pas de seuils de gain : gain relatif réel avec IC (D025 inchangée) | en vigueur |
-| D035 | LoRA sur q_proj et v_proj ; bonus q, k, v, o | en vigueur |
+| D035 | LoRA sur q_proj et v_proj ; bonus q, k, v, o | remplacée par D051 pour E3 (q, v devient un bonus) |
 | D036 | Corrections pour le rapport (planning S13, HITL obligatoire) | en vigueur |
 | D037 | Validation pendant l'entraînement (sous-ensemble fixe de 600), 3 meilleurs checkpoints réévalués, un seul GPU | en vigueur |
 | D038 | Ordre des expériences : une par nuit, E1 → E3 → E4 → E2 ; lancement vers 18 h | en vigueur |
@@ -51,3 +51,4 @@
 | D048 | Vitesse : temps par pas envoyé à MLflow tous les 25 pas (0,68 s par pas au lieu de 1,7 à 2,0 s) | en vigueur |
 | D049 | File d'attente Kaggle : relancer après 15 min en file, au plus 8 relances, arrêt à t + 2 h (scripts/kaggle_watch.py) | en vigueur (assouplie le 30/11/2026) |
 | D050 | docs/NOTES_RAPPORT.md complété après chaque étape ; prédictions et analyses dans MLflow | en vigueur |
+| D051 | E3 : LoRA sur q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, lr 1e-3 ; 2 162 688 paramètres entraînés (2,89 %) | en vigueur |
