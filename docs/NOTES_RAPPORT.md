@@ -250,7 +250,7 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 | Problème | Constat | Solution | Décision |
 |---|---|---|---|
 | Bug du silence dans le bruit | 337 extraits bruités sur 8 000 sans aucun bruit (clips ESC-50 finis par du silence) | silence retiré au chargement, morceaux trop faibles refusés ; 0 extrait sans bruit après | D016 |
-| File d'attente Kaggle | versions 16, 20 (1 h 40), 22, 24, 25 bloquées en QUEUED | annulation sur kaggle.com et relance ; règle automatique (5 min, abandon à t + 30 min), `scripts/kaggle_watch.py` | D049 |
+| File d'attente Kaggle | versions 16, 20 (1 h 40), 22, 24, 25 bloquées en QUEUED | annulation sur kaggle.com et relance ; règle automatique, d'abord 5 min et abandon à t + 30 min, puis assouplie (relance après 15 min, au plus 8 relances, arrêt à t + 2 h : annuler trop souvent remet peut-être en fin de file) ; `scripts/kaggle_watch.py` | D049 |
 | torchao | torchao 0.10 de Kaggle refusé par peft 0.21.2 (LoRA bloqué, version 17) | désinstallé dans le notebook | D029 |
 | GPU visibles | 2 T4 visibles : le Trainer répartit le modèle, et les tests échouent avec le garde-fou | un seul GPU dans `scripts/train.py` ; GPU masqués pendant les tests (`tests/conftest.py`) | D037 |
 | Lenteur MLflow | 2,0 s par pas au lieu de 0,65 s : envoi synchrone à DagsHub à chaque pas | envoi tous les 25 pas : 0,68 s par pas | D048 |
