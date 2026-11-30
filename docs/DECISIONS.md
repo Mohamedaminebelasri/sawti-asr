@@ -288,6 +288,19 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Pourquoi :** dans E1 v1 (patience 2, arrêté au pas 1800, 1,13 époque), le WER des 600 extraits varie beaucoup d'une évaluation à l'autre (0,637 → 0,713 → 0,650 aux pas 1400, 1600 et 1800) alors que la perte de validation baisse sans arrêt (1,095 au pas 200 → 0,653 au pas 1800). Décision prise sur la validation, jamais sur le test (D025).
 - **Conséquence :** E1 v1 reste dans MLflow pour la transparence (run `8b4be50ad1a544489de8f105771c9da1`, Model Registry `sawti-whisper-base-e1` version 1). La référence des gains devient E1 v2 (patience 4).
 
+## D048 — Vitesse d'entraînement : temps par pas envoyé à MLflow tous les 25 pas
+- **Date :** 30/11/2026. **Statut :** en vigueur.
+- **Problème :** dans E1 v1, un pas prenait environ 2,0 s au lieu des 0,70 s mesurés pendant l'essai (le chiffre de l'essai ne comptait que le calcul).
+- **Diagnostic (sawti-run version 21, T4, environ 7 min de GPU, mode essai : ni test, ni Model Registry ; `scripts/bench_speed.py`) :**
+  - lecture d'un extrait 0,7 ms (médiane), features log-Mel 6,6 ms, étiquettes 0,3 ms ; audio déjà à 16 kHz (pas de rééchantillonnage) ; 4 CPU ;
+  - lecture seule d'un lot de 16 : 0,10 s en moyenne avec 2 processus, 0,08 s avec 4 : bien plus rapide que le GPU ;
+  - un envoi `mlflow.log_metrics` à DagsHub : 0,38 s en moyenne, jusqu'à 4,0 s ;
+  - 25 vrais pas : 1,71 s par pas avec l'envoi MLflow à chaque pas (médiane 0,77, p90 3,98) ; 0,65 s sans cet envoi ; 0,67 s avec 4 processus de lecture (aucun gain).
+  - **Cause :** `time/step_seconds` était envoyé à DagsHub à chaque pas, en attendant la réponse du réseau. La lecture de l'audio, le rééchantillonnage et les features ne sont pas en cause ; `num_workers` non plus.
+- **Correction :** les durées restent en mémoire ; MLflow reçoit leur moyenne tous les `logging_steps` (25) pas (`src/sawti_asr/train/runner.py`). Rien d'autre ne change : mêmes données, mêmes lots, mêmes réglages, mêmes résultats ; `dataloader_num_workers` reste à 2. Options `dataloader_persistent_workers` et `dataloader_pin_memory` ajoutées à la config, sans changer leur valeur.
+- **Vérification (version 23, même test, 50 pas, environ 7 min de GPU) :** 0,68 s par pas avec MLflow (médiane 0,64) contre 1,71 s avant ; 0,68 s sans MLflow. Tests : 57 sur Kaggle et 71 sur le PC passent.
+- **Conséquence :** une expérience complète (5 époques, 7 965 pas) prend au maximum environ 3 h au lieu d'environ 6 h (estimation : 1,5 h d'entraînement + 39 évaluations d'environ 1 min + réévaluation finale environ 30 min + test environ 15 min).
+
 ## D049 — File d'attente Kaggle : annulation et relance automatiques
 - **Date :** 30/11/2026. **Statut :** en vigueur. Règle permanente (CLAUDE.md, règle 13) ; complète la règle 11.
 - **Règle :** t = heure du premier lancement d'un notebook. En file d'attente (QUEUED) depuis plus de 5 min : annuler puis relancer exactement la même configuration, et recommencer tant qu'il n'a pas démarré. À t + 30 min sans démarrage : annuler la dernière version, ne plus relancer, prévenir Amine (nombre de tentatives, heures, statut de chaque version). Dès que le notebook démarre (RUNNING) : plus aucune annulation, surveillance seulement jusqu'à la fin.
