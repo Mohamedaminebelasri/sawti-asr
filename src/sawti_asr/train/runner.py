@@ -115,11 +115,14 @@ def _write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
-def training_arguments(cfg: dict, output_dir: Path, cuda: bool):
+def training_arguments(cfg: dict, output_dir: Path, cuda: bool, **overrides):
+    """Arguments du Trainer tirés de la config ; `overrides` remplace un argument
+    (mesure de vitesse : scripts/bench_speed.py)."""
     from transformers import Seq2SeqTrainingArguments
 
     tc = cfg["train"]
-    return Seq2SeqTrainingArguments(
+    workers = int(tc.get("dataloader_num_workers", 0))
+    kw = dict(
         output_dir=str(output_dir),
         per_device_train_batch_size=int(tc["per_device_train_batch_size"]),
         per_device_eval_batch_size=int(cfg["eval"]["batch_size"]),
@@ -146,9 +149,14 @@ def training_arguments(cfg: dict, output_dir: Path, cuda: bool):
         label_names=["labels"],
         report_to="none",                  # MLflow : notre propre callback
         seed=int(cfg["seed"]),
-        dataloader_num_workers=int(tc.get("dataloader_num_workers", 0)),
+        dataloader_num_workers=workers,
+        # Garder les processus de lecture entre les époques et les évaluations (D048).
+        dataloader_persistent_workers=bool(tc.get("dataloader_persistent_workers")) and workers > 0,
+        dataloader_pin_memory=bool(tc.get("dataloader_pin_memory", True)) and cuda,
         use_cpu=not cuda,
     )
+    kw.update(overrides)
+    return Seq2SeqTrainingArguments(**kw)
 
 
 def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool = True,
