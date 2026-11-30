@@ -225,6 +225,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 ## D038 — Ordre des expériences
 - **Date :** 29/11/2026. **Statut :** en vigueur.
 - **Choix :** une expérience par nuit, dans l'ordre E1 → E3 → E4 → E2. Les tâches longues sont lancées le soir.
+- **Précision (30/11/2026) :** les expériences longues sont lancées vers 18 h, sauf demande contraire d'Amine (E1 v2 lancé le 30/11/2026 dans l'après-midi, à sa demande).
 
 ## D039 — Notebooks d'écoute dans Git
 - **Date :** 29/11/2026. **Statut :** en vigueur.
