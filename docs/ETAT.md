@@ -13,7 +13,8 @@
 - Écoute d'Amine du 29/11/2026 et vérifications dans `docs/ECOUTE.md` : F1 (train) très fort, 32 % de ses extraits avec un pic ≥ 0,99 ; F2 (validation) très faible, −40,9 dBFS ; M3 (test) dans la moyenne. Jeux bruités : pas d'écrêtage, mais 20 % (test) et 26 % (validation) des extraits à 0 dB rendus plus faibles par la normalisation du pic. Aucune donnée modifiée.
 - Code poussé sur main : correction du bruit, filtre des transcriptions décalées, validation bruitée, module d'augmentation ; empreintes des jeux d'évaluation, IC par bootstrap, tableau qualité/coût (D028) ; manifestes des 12 jeux d'évaluation commités (09f1e01). 40 tests passent.
 - Versions exactes de Kaggle épinglées dans `requirements.txt` (D029).
-- Journal des décisions D001 à D049. D046 est réservée aux notebooks reproductibles (consigne de l'encadrant, à faire plus tard).
+- Notes pour le rapport : `docs/NOTES_RAPPORT.md`, à compléter après chaque étape (D050, CLAUDE.md règle 14). Prédictions des tests et tableaux d'analyse d'E0 et d'E1 v1 dans MLflow.
+- Journal des décisions D001 à D050. D046 est réservée aux notebooks reproductibles (consigne de l'encadrant, à faire plus tard).
 - Vitesse corrigée (D048) : la cause était l'envoi du temps par pas à DagsHub à chaque pas ; désormais tous les 25 pas. Vérifié sur Kaggle (version 23) : 0,68 s par pas au lieu de 1,71 s. Une expérience complète prend au maximum environ 3 h.
 - File d'attente Kaggle gérée automatiquement (D049, CLAUDE.md règle 13) : annulation et relance après 5 min en file, abandon à t + 30 min ; outil `scripts/kaggle_watch.py`.
 - Mesures complémentaires sur CPU (30/11/2026), avec les prédictions d'E0 (v15) et d'E1 v1 (v19) :
