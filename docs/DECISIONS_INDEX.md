@@ -24,8 +24,8 @@
 | D020 | Réglages de l'augmentation | en vigueur (complétée par D043) |
 | D021 | Infrastructure | en vigueur |
 | D022 | Sessions Claude Code parallèles | en vigueur |
-| D023 | Durée d'entraînement (early stopping) | en vigueur |
-| D024 | Anti-répétition au décodage | en vigueur |
+| D023 | Durée d'entraînement (early stopping) | en vigueur (patience modifiée par D047) |
+| D024 | Anti-répétition au décodage | en vigueur (non nécessaire : 0 boucle dans E1 v1) |
 | D025 | Sélection du modèle (validation, jamais le test) | en vigueur |
 | D026 | Planning et livrables | en vigueur |
 | D027 | Adoption du guide « nouveau projet » | en vigueur (bonus revus par D040) |
@@ -47,3 +47,4 @@
 | D043 | Augmentation de gain −20 à +6 dB, p = 0,5, train seulement (E2, E4) | en vigueur |
 | D044 | Normalisation du pic gardée dans les jeux bruités (documentée) | en vigueur |
 | D045 | PC d'Amine (RTX 3050 4 Go) : démo, Docker, petits tests ; pas d'entraînement E1-E5 ni de Whisper small | en vigueur |
+| D047 | Patience de l'arrêt anticipé : 4 évaluations (E1 à E5) ; référence = E1 v2 | en vigueur |
