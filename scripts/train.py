@@ -41,6 +41,8 @@ def main():
     ap.add_argument("--trial", action="store_true",
                     help="essai : ni test, ni Model Registry, ni termine.json (run « <exp>-essai »)")
     ap.add_argument("--stop-after", type=int, help="arrêter au pas N (coupure simulée ; avec --trial)")
+    ap.add_argument("--learning-rate", type=float,
+                    help="lr provisoire, seulement avec --trial (le lr définitif se fixe dans la config)")
     ap.add_argument("--no-resume", action="store_true", help="ne pas reprendre le dernier checkpoint")
     ap.add_argument("--no-tracking", action="store_true", help="sans MLflow (essai local)")
     args = ap.parse_args()
@@ -52,6 +54,12 @@ def main():
         cfg["train"]["max_train_samples"] = args.max_train_samples
     if args.stop_after and not args.trial:
         ap.error("--stop-after n'est permis qu'avec --trial")
+    if args.learning_rate is not None:
+        if not args.trial:
+            ap.error("--learning-rate n'est permis qu'avec --trial : le lr définitif se fixe dans la config")
+        cfg["train"]["learning_rate"] = args.learning_rate
+    if cfg["train"].get("learning_rate") is None:  # E4 : lr à fixer (D052)
+        ap.error("learning_rate est à fixer dans la config (D052) ; un essai exige --trial --learning-rate")
     if args.eval_steps:
         cfg["train"]["eval_steps"] = cfg["train"]["save_steps"] = args.eval_steps
     if args.max_eval_samples:
