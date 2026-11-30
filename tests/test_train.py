@@ -264,3 +264,88 @@ def test_temps_par_pas_envoye_tous_les_logging_steps(tmp_path):
         cb.on_step_end(args, state, None)
     envois = [s for k, _, s in tracker.metrics if k == "time/step_seconds"]
     assert envois == [25, 50] and len(cb.steps) == 50     # 2 envois, 50 durées gardées
+
+
+# ------------------------------------------------------------------ E3 : LoRA (D051)
+E3_MODULES = ["q_proj", "k_proj", "v_proj", "out_proj", "fc1", "fc2"]
+
+
+def test_e3_parametres_entraines_whisper_base():
+    """Architecture exacte de whisper-base (sans téléchargement) + LoRA d'E3."""
+    pytest.importorskip("peft")
+    from peft import LoraConfig, get_peft_model
+    from transformers import WhisperConfig, WhisperForConditionalGeneration
+
+    from sawti_asr.tracking.mlflow_utils import count_parameters
+
+    c = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml",
+                    "configs/experiments/e3_lora.yaml")
+    lora = c["lora"]
+    assert lora["target_modules"] == E3_MODULES and (lora["r"], lora["alpha"]) == (16, 32)
+    assert float(c["train"]["learning_rate"]) == 1e-3 and c["train"]["early_stopping_patience"] == 4
+    assert c["registry"]["name"] == "sawti-whisper-base-e3" and not c["augment"]["enabled"]
+    base = WhisperForConditionalGeneration(WhisperConfig(
+        vocab_size=51865, num_mel_bins=80, d_model=512, encoder_layers=6, decoder_layers=6,
+        encoder_attention_heads=8, decoder_attention_heads=8, encoder_ffn_dim=2048,
+        decoder_ffn_dim=2048, max_source_positions=1500, max_target_positions=448))
+    assert count_parameters(base)[1] == 72_593_920              # = E0 et E1 (MLflow)
+    model = get_peft_model(base, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05,
+                                            target_modules=E3_MODULES, bias="none"))
+    entraines, total = count_parameters(model)
+    # par couche linéaire : r x (entrée + sortie) ; encodeur 6 x (4 attention + fc1 + fc2),
+    # décodeur 6 x (8 attention : auto + croisée, + fc1 + fc2)
+    att, mlp = 16 * (512 + 512), 16 * (512 + 2048)
+    assert entraines == 6 * (4 * att + 2 * mlp) + 6 * (8 * att + 2 * mlp) == 2_162_688
+    assert total == 72_593_920 + 2_162_688
+    assert round(100 * entraines / total, 2) == 2.89
+
+
+def _pas_lora(cfg, gradient_checkpointing: bool, pas: int = 10):
+    """Quelques pas d'Adam sur un lot fixe ; renvoie (pertes, modèle, poids gelés au départ)."""
+    from datasets import load_from_disk
+
+    from sawti_asr.train.data import SpeechCollator, make_transform
+    from sawti_asr.train.model import load_for_training
+
+    c = cfg(gradient_checkpointing=gradient_checkpointing)
+    c["lora"] = {"r": 4, "alpha": 8, "dropout": 0.0, "target_modules": E3_MODULES}
+    torch.manual_seed(0)
+    model, proc = load_for_training(c)
+    if gradient_checkpointing:  # comme le Trainer (training_arguments : use_reentrant=False)
+        model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+        assert model.base_model.model.model.encoder.gradient_checkpointing
+    geles = {n: p.detach().clone() for n, p in model.named_parameters() if not p.requires_grad}
+    ds = load_from_disk(c["paths"]["processed"])["train"].with_transform(make_transform(proc, None, 32))
+    batch = SpeechCollator(proc, model.config.decoder_start_token_id)([ds[i] for i in range(4)])
+    opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=5e-2)
+    model.train()
+    pertes = []
+    for _ in range(pas):
+        opt.zero_grad()
+        loss = model(**batch).loss
+        loss.backward()
+        if not pertes:  # encodeur ET décodeur reçoivent des gradients
+            for partie in ("encoder", "decoder"):
+                g = [p.grad for n, p in model.named_parameters() if p.requires_grad and partie in n]
+                assert g and all(x is not None for x in g) and any(x.abs().sum() > 0 for x in g), partie
+        opt.step()
+        pertes.append(loss.item())
+    return pertes, model, geles
+
+
+def test_e3_lora_apprend_avec_gradient_checkpointing(petit_projet, tmp_path):
+    """Le gradient checkpointing peut couper les gradients vers LoRA SANS erreur : on
+    vérifie que la perte baisse, que l'encodeur et le décodeur reçoivent des gradients,
+    et que les pertes sont identiques avec et sans checkpointing (même calcul)."""
+    pytest.importorskip("peft")
+    from sawti_asr.train.runner import training_arguments
+
+    _, cfg = petit_projet
+    args = training_arguments(cfg(gradient_checkpointing=True), tmp_path, cuda=False)
+    assert args.gradient_checkpointing and args.gradient_checkpointing_kwargs == {"use_reentrant": False}
+    avec, model, geles = _pas_lora(cfg, True)
+    sans, _, _ = _pas_lora(cfg, False)
+    assert avec == pytest.approx(sans, rel=1e-4)                 # le checkpointing ne coupe rien
+    assert all(b < a for a, b in zip(avec, avec[1:])), avec      # la perte baisse à chaque pas
+    assert avec[-1] < avec[0] - 0.05
+    assert all(torch.equal(p, geles[n]) for n, p in model.named_parameters() if n in geles)
