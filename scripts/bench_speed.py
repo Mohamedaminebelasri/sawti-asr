@@ -116,7 +116,13 @@ def bench_trainer(cfg: dict, spec: str, steps: int, out: Path) -> dict:
     set_seed(int(cfg["seed"]))
     train = load_from_disk(cfg["paths"]["processed"])["train"]
     model, processor = load_for_training(cfg)
-    train_ds = train.with_transform(make_transform(processor, None, int(cfg["train"].get("max_label_length", 448))))
+    augmenter = None
+    if (cfg.get("augment") or {}).get("enabled"):  # E2, E4 : comme train/runner.py
+        from sawti_asr.augment.augmenter import build_augmenter
+
+        augmenter = build_augmenter(cfg, split="train")
+    train_ds = train.with_transform(make_transform(processor, augmenter, int(cfg["train"].get("max_label_length", 448)),
+                                                   int(cfg["seed"])))
 
     class Wall(TrainerCallback):
         def __init__(self):
