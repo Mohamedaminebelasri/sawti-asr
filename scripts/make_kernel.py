@@ -1,0 +1,63 @@
+"""Prépare un notebook Kaggle SÉPARÉ pour une expérience (sans rien pousser).
+
+  python scripts/make_kernel.py --slug sawti-run-e3b --exp configs/experiments/e3b_lora_lr5e-4.yaml
+
+Copie de `kaggle/sawti_run.ipynb` et `kaggle/kernel-metadata.json` (même dataset sawti-secrets,
+même GPU T4, mêmes cellules) ; seuls changent l'identifiant du notebook et la cellule COMMANDES
+(entraînement de l'expérience, un seul GPU par scripts/train.py). Dossier de sortie :
+kaggle/output/<slug>/ (hors Git). Lancement ensuite avec la règle 13 (D049) :
+  python scripts/kaggle_watch.py lancer --kernel <owner>/<slug> --kernel-dir kaggle/output/<slug> \
+      --state-dir kaggle/output/attente-<slug>
+Plusieurs notebooks séparés peuvent tourner en même temps (2 sessions GPU acceptées, 30/11/2026).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+SOURCE = Path("kaggle")
+NOTEBOOK = "sawti_run.ipynb"  # même nom de fichier : attendu par scripts/kaggle_watch.py
+METADATA = "kernel-metadata.json"
+
+
+def commands(exp: str, slug: str) -> list[str]:
+    out = f"/kaggle/working/{slug.rsplit('-', 1)[-1]}"
+    return ["nvidia-smi --query-gpu=name,memory.total --format=csv",
+            f"python scripts/train.py --exp {exp} --output-dir {out}",
+            f"ls -la {out} && du -sh {out}/checkpoint-* && ls -R results"]
+
+
+def make_kernel(slug: str, exp: str, source: Path = SOURCE, dest_root: Path = Path("kaggle/output")) -> Path:
+    if not Path(exp).exists():
+        raise SystemExit(f"Config introuvable : {exp}")
+    meta = json.loads((source / METADATA).read_text(encoding="utf-8"))
+    owner = meta["id"].split("/")[0]
+    meta.update(id=f"{owner}/{slug}", title=slug, code_file=NOTEBOOK)
+    nb = json.loads((source / NOTEBOOK).read_text(encoding="utf-8"))
+    cell = next(c for c in nb["cells"] if "COMMANDES = [" in "".join(c["source"]))
+    src = "".join(cell["source"])
+    s = src.index("COMMANDES = [")
+    e = src.index("]\n", s) + 2
+    new = "COMMANDES = [\n" + "".join(f"    {json.dumps(c, ensure_ascii=False)},\n"
+                                      for c in commands(exp, slug)) + "]\n"
+    cell["source"] = (src[:s] + new + src[e:]).splitlines(True)
+    dest = dest_root / slug
+    dest.mkdir(parents=True, exist_ok=True)
+    (dest / METADATA).write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+    (dest / NOTEBOOK).write_text(json.dumps(nb, ensure_ascii=False, indent=1), encoding="utf-8")
+    return dest
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--slug", required=True, help="nom du notebook Kaggle, ex. sawti-run-e3b")
+    ap.add_argument("--exp", required=True, help="config de l'expérience")
+    a = ap.parse_args()
+    dest = make_kernel(a.slug, a.exp)
+    print(f"Notebook prêt (non poussé) : {dest}")
+    print("\n".join(commands(a.exp, a.slug)))
+
+
+if __name__ == "__main__":
+    main()
