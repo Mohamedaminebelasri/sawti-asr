@@ -54,7 +54,10 @@ class Augmenter:
         return p > 0 and self.rng.random() < p
 
     def augment_audio(self, audio: np.ndarray) -> np.ndarray:
-        """Vitesse -> pitch -> gain -> bruit, chacun avec sa probabilité. Renvoie un nouveau tableau."""
+        """Vitesse -> pitch -> gain -> bruit, chacun avec sa probabilité. Renvoie un nouveau tableau.
+
+        Après chaque étape qui peut faire dépasser 1 (vitesse/pitch, gain, bruit), le pic est
+        ramené à 1 en divisant tout l'extrait (pas d'écrêtage)."""
         self.last = {}
         if not self.enabled:
             return audio
@@ -76,6 +79,14 @@ class Augmenter:
             st = float(self.rng.uniform(lo, hi))
             y = A.PitchShift(min_semitones=st, max_semitones=st, p=1.0)(y, sample_rate=self.sr)
             self.last["pitch_semitones"] = st
+
+        # Vitesse et pitch (vocodeur de phase) peuvent faire dépasser 1 : pic ramené à 1, sans
+        # écrêtage, comme pour le gain et le bruit (D053). Pic d'avant noté dans aug.last.
+        if "speed_rate" in self.last or "pitch_semitones" in self.last:
+            peak = float(np.abs(y).max()) if len(y) else 0.0
+            self.last["peak_after_speed_pitch"] = peak
+            if peak > 1.0:
+                y = y / peak
 
         # Gain (D043) : volume aléatoire ; si le pic dépasse 1, on le ramène à 1 (pas d'écrêtage).
         if self._draw("gain"):
