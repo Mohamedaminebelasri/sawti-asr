@@ -17,7 +17,8 @@
 - E1 v2 (référence, patience 4) : sawti-run v29, run MLflow `4a70b166567f4e35899abe3ad8d62567`, Model Registry `sawti-whisper-base-e1` version 2. Arrêt anticipé au pas 4600 (2,89 époques), checkpoint retenu 3600 (validation propre complète 0,567). WER test : propre 0,481 ; spontané 0,609 ; CS 0,619 ; externe 0,741 ; bruité 0,532 / 0,616 / 0,699 / 0,794. Gain sur E1 v1 : 4,6 à 11,8 %, significatif sur les 8 jeux. 0,69 s par pas ; 2 h 04 en tout. Détails : `docs/NOTES_RAPPORT.md`.
 - E3 (LoRA, D051) : sawti-run-e3 v1, lancé en parallèle d'E1 v2 (2 sessions GPU acceptées), run MLflow `7a158576a6674e93acdcdd6f861a0fd7`, Model Registry `sawti-whisper-base-e3` version 1. Arrêt anticipé au pas 2800 (1,76 époque), checkpoint retenu 2400 (validation 0,632). WER test : propre 0,517 ; spontané 0,646 ; CS 0,660 ; externe 0,771 ; bruité 0,569 / 0,644 / 0,714 / 0,799. Moins bon qu'E1 v2 de 4 à 7,5 % sur 6 jeux sur 8 (non significatif à 5 et 0 dB) ; 2,89 % des paramètres ; 1,03 s par pas ; pic GPU 2,46 Go.
 - Chaque run MLflow enregistre déjà le commit Git (tag `mlflow.source.git.commit`) et la config complète (paramètres) ; commits des runs passés dans `docs/NOTES_RAPPORT.md`.
-- Journal des décisions D001 à D051. D046 est réservée aux notebooks reproductibles (consigne de l'encadrant, à faire plus tard).
+- E3b (lr 5e-4) et E3c (lr 2e-4) prêts, pas lancés (D052) : configs et notebooks Kaggle séparés `sawti-run-e3b` et `sawti-run-e3c` (préparés par `scripts/make_kernel.py`, hors Git).
+- Journal des décisions D001 à D052. D046 est réservée aux notebooks reproductibles (consigne de l'encadrant, à faire plus tard).
 - Vitesse corrigée (D048) : la cause était l'envoi du temps par pas à DagsHub à chaque pas ; désormais tous les 25 pas. Vérifié sur Kaggle (version 23) : 0,68 s par pas au lieu de 1,71 s. Une expérience complète prend au maximum environ 3 h.
 - File d'attente Kaggle gérée automatiquement (D049, CLAUDE.md règle 13) : relance après 15 min en file, au plus 8 relances, arrêt à t + 2 h (réglages assouplis le 30/11/2026) ; outil `scripts/kaggle_watch.py`.
 - Mesures complémentaires sur CPU (30/11/2026), avec les prédictions d'E0 (v15) et d'E1 v1 (v19) :
@@ -28,7 +29,7 @@
 - E1 v1 (patience 2, arrêté au pas 1800) : sawti-run version 19, run MLflow `8b4be50ad1a544489de8f105771c9da1` (https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/8b4be50ad1a544489de8f105771c9da1), Model Registry `sawti-whisper-base-e1` version 1. Arrêt anticipé au pas 1800 (1,13 époque sur 5), checkpoint retenu : 1800 (WER validation propre complète 0,632). WER test (IC 95 %) : propre 0,542 (0,527–0,558) ; spontané 0,645 (0,632–0,660) ; CS 0,698 (0,642–0,798) ; externe 0,776 (0,762–0,793) ; bruité 20 dB 0,603 (0,574–0,637) ; 10 dB 0,672 (0,650–0,699) ; 5 dB 0,745 (0,718–0,782) ; 0 dB 0,875 (0,827–0,934). CER : propre 0,199 ; spontané 0,252 ; CS 0,307 ; externe 0,344 ; bruité 0,236 / 0,289 / 0,355 / 0,500. Gain relatif de WER sur E0 (bootstrap apparié) : de 45,8 % (spontané) à 60,6 % (20 dB). Boucles sur le test propre : 0 / 2 000 (E0 : 32) → pas d'anti-répétition (D024). Latin sur le test CS : 66 / 194 prédictions (E0 : 3). Coûts : 71 825 920 paramètres entraînés sur 72 593 920 (98,94 % ; positions de l'encodeur gelées) ; entraînement 4 239 s ; test 862 s ; pic GPU 3,09 Go. Temps réel environ 2,0 s par pas hors évaluations (et non 0,70 s) ; une expérience qui irait jusqu'aux 5 époques prendrait au maximum environ 6 h (avant la correction D048 ; environ 3 h depuis). Patience trop courte : remplacé par E1 v2 comme référence (D047) ; E1 v1 reste dans MLflow.
 
 ## En cours
-- E1 v2 (référence) et E3 terminés le 30/11/2026. Prochaine expérience : E4 (LoRA + augmentation) ; ses couches LoRA restent à décider (D051). À discuter : l'arrêt anticipé d'E3 (pas 2800, 1,76 époque) avec un WER du sous-ensemble très variable.
+- E1 v2 (référence) et E3 terminés le 30/11/2026. Prochaines expériences (D052) : E3b et E3c (lr de LoRA 5e-4 et 2e-4) la nuit du 01/12/2026, en parallèle ; puis E4 avec le meilleur lr (choisi sur la validation propre complète), en parallèle d'E2.
 
 ## Contraintes (D030)
 - Ordre : E1 → E3 → E4 → E2, une par nuit (D038). Bonus : points de bascule du CS (D040). HITL : D041. Leçons de VoxaPlus : D042.
@@ -46,7 +47,7 @@
 - Licence MoulSot : non déclarée sur la carte du dataset (vérifiée le 30/11/2026, D006) ; bloque seulement une publication.
 
 ## Prochaines étapes (semaine 11)
-1. Une expérience par nuit, lancée vers 18 h (D038) : E1 v2 et E3 faits ; puis E4 r = 16, puis E2.
+1. Expériences lancées vers 18 h (D038) : E1 v2 et E3 faits ; 01/12 : E3b et E3c en parallèle ; nuit suivante : E4 (meilleur lr) et E2 en parallèle (D052).
 2. Rapport : contexte, données, méthode.
 
 ## Non commité
