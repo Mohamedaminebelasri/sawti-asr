@@ -37,6 +37,10 @@ class Augmenter:
         self.max_len = int(max_duration_s * sr)
         self.rng = np.random.default_rng(seed)
         self.last: dict = {}
+        # Compteurs depuis la création (ou la copie dans un processus de lecture) : extraits
+        # augmentés, extraits touchés par la vitesse ou le pitch, et parmi eux ceux dont le pic
+        # dépassait 1 avant correction (D053). Écrits sur disque par train/data.py.
+        self.stats = {"extraits": 0, "vitesse_ou_pitch": 0, "vitesse_pitch_depasse_1": 0}
 
         self.noises = list(noises or [])
         bad = [c.filename for c in self.noises if esc50_fold(c.filename) == test_fold]
@@ -61,6 +65,7 @@ class Augmenter:
         self.last = {}
         if not self.enabled:
             return audio
+        self.stats["extraits"] += 1
         import audiomentations as A
 
         y = np.asarray(audio, dtype=np.float32)
@@ -85,7 +90,9 @@ class Augmenter:
         if "speed_rate" in self.last or "pitch_semitones" in self.last:
             peak = float(np.abs(y).max()) if len(y) else 0.0
             self.last["peak_after_speed_pitch"] = peak
+            self.stats["vitesse_ou_pitch"] += 1
             if peak > 1.0:
+                self.stats["vitesse_pitch_depasse_1"] += 1
                 y = y / peak
 
         # Gain (D043) : volume aléatoire ; si le pic dépasse 1, on le ramène à 1 (pas d'écrêtage).
