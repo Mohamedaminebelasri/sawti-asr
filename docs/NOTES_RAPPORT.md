@@ -92,11 +92,13 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 | E0 | Whisper-base zero-shot | fait (v15) |
 | E1 | full fine-tuning, sans augmentation (baseline) | v1 fait (v19) ; **v2 = référence** (D047) |
 | E2 | full fine-tuning + augmentation | bonus prioritaire |
-| E3 | LoRA sans augmentation | à faire |
+| E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | prêt (D051), pas lancé |
 | E4 | LoRA + augmentation, r = 16 (bonus r = 8 et 32) | à faire |
 | E5 | dosage du bruit | bonus |
 
 Ordre : E1 → E3 → E4 → E2, une par nuit, lancées vers 18 h (D005, D038).
+
+LoRA d'E3 (D051) : toutes les couches linéaires de l'attention et du MLP plutôt que q et v seulement (D035, devenu bonus), car LoRA sur l'attention seule fait moins bien, même avec peu de données (Thinking Machines 2025 ; Biderman et al. 2024) ; même choix de couches et lr 1e-3 sur Whisper chez Xu et al. 2024. Paramètres entraînés calculés exactement sur l'architecture de whisper-base : encodeur 6 × (4 attention + fc1 + fc2) = 884 736, décodeur 6 × (8 attention + fc1 + fc2) = 1 277 952. LoRA vérifié avec le gradient checkpointing (gradients dans l'encodeur et le décodeur, perte qui baisse, mêmes pertes avec et sans checkpointing).
 
 - Hyperparamètres (D004, D037) : full FT lr 1e-5 ; LoRA q_proj, v_proj, r = 16, alpha 32,
   dropout 0,05, lr 1e-3 ; batch effectif 16 ; fp16 ; gradient checkpointing ; warmup 200 pas.
@@ -238,6 +240,17 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 - Kaggle : 2 GPU T4 de 16 Go par session, un seul utilisé (D037) ; quota 30 h GPU par semaine.
 - Versions figées (D029) : torch 2.11.0, transformers 4.57.6, datasets 3.6.0, peft 0.21.2,
   librosa 0.11.0, mlflow 3.18.0, audiomentations 0.43.1, numpy 2.1.3.
+- Traçabilité : chaque run MLflow enregistre le commit Git exact (tag `mlflow.source.git.commit`) et la config complète (paramètres aplatis, options de la ligne de commande comprises).
+
+  | Run | Run MLflow | Commit |
+  |---|---|---|
+  | E0 v15 | `440665a4cfb348a0ab6aa139841c0ba8` | c0f7093 |
+  | Essai E1 v18 | `857f5386b6bc44bca467d3cdef83a3cc` | 1d04b4c |
+  | E1 v1 (v19) | `8b4be50ad1a544489de8f105771c9da1` | 4384c38 |
+  | Diagnostic de vitesse v21 | `3160a48d469f49baa53e968d57431d0f` | a660fb8 |
+  | Vérification de vitesse v23 | `a0cc7fe485d746278359644886f13363` | f0a456b |
+  | E1 v2 (v29) | `4a70b166567f4e35899abe3ad8d62567` | efe8a1d |
+
 - Suivi : MLflow (paramètres, métriques, IC, coûts, prédictions des 8 tests en artefacts,
   tableaux d'analyse), Model Registry pour le modèle retenu.
 - Coûts en argent : Kaggle 0 $ ; Colab Pro 10 $ (un mois, Whisper small) (D028).
@@ -303,6 +316,11 @@ Augmentation (D020) :
 - Audiomentations (bibliothèque, p = 0,5 par défaut).
 - Pranida et al. 2025 (gains forts à faible SNR).
 - « No Pitch Left Behind » 2023 (pitch et équilibre de genre).
+
+LoRA (D051) :
+- Thinking Machines Lab, « LoRA Without Regret » (2025) : https://thinkingmachines.ai/blog/lora/
+- LoRA Learns Less and Forgets Less (Biderman et al. 2024) : https://arxiv.org/abs/2405.09673
+- Towards Rehearsal-Free Multilingual ASR: A LoRA-based Case Study on Whisper (Xu et al. 2024) : https://arxiv.org/abs/2408.10680
 
 Méthode :
 - Lones 2021, « How to avoid machine learning pitfalls » (ne pas choisir sur le test, D025).
