@@ -86,6 +86,7 @@ class Augmenter:
             if peak > 1.0:
                 y = y / peak
             self.last["gain_db"] = g
+            self.last["peak_after_gain"] = float(np.abs(y).max()) if len(y) else 0.0
 
         # Le bruit vient en dernier : le SNR est calculé sur la parole déjà transformée,
         # et le bruit lui-même n'est ni accéléré ni transposé.
