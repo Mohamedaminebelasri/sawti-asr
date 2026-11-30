@@ -48,4 +48,5 @@
 | D044 | Normalisation du pic gardée dans les jeux bruités (documentée) | en vigueur |
 | D045 | PC d'Amine (RTX 3050 4 Go) : démo, Docker, petits tests ; pas d'entraînement E1-E5 ni de Whisper small | en vigueur |
 | D047 | Patience de l'arrêt anticipé : 4 évaluations (E1 à E5) ; référence = E1 v2 | en vigueur |
+| D048 | Vitesse : temps par pas envoyé à MLflow tous les 25 pas (0,68 s par pas au lieu de 1,7 à 2,0 s) | en vigueur |
 | D049 | File d'attente Kaggle : annuler et relancer après 5 min, abandon à t + 30 min (scripts/kaggle_watch.py) | en vigueur |
