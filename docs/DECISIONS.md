@@ -202,7 +202,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Attention :** la règle de sélection D025 (≤ 1 point de perte sur la validation propre) reste en place : c'est une règle de sélection, pas un objectif.
 
 ## D035 — Modules LoRA
-- **Date :** 28/11/2026. **Statut :** en vigueur.
+- **Date :** 28/11/2026. **Statut :** remplacée par D051 pour le choix des couches d'E3 ; LoRA sur q, v seulement devient un bonus.
 - **Choix :** LoRA reste sur `q_proj` et `v_proj` (D004). Bonus : test sur `q_proj`, `k_proj`, `v_proj`, `out_proj` (q, k, v, o).
 
 ## D036 — Corrections pour le rapport
@@ -315,3 +315,11 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Choix :** `docs/NOTES_RAPPORT.md` rassemble tout ce qui servira au rapport (contexte, données, bruit et augmentations, méthode, résultats par expérience, analyses, état de l'art, infrastructure et coûts, problèmes et solutions, limites, perspectives, sources). Après chaque expérience, analyse ou décision, on y ajoute les chiffres, tableaux et sources, et on le commite.
 - **Pourquoi :** Amine écrit tout le rapport à la fin ; rien ne doit dépendre de la mémoire ou de ce PC.
 - **Prédictions dans MLflow :** les prédictions des 8 jeux de test sont déjà envoyées comme artefacts du run (`predictions/`) par le code d'évaluation, pour E0 et pour E1-E5 ; vérifié sur DagsHub le 30/11/2026 pour E0 (v15) et E1 v1 (v19) : 8 fichiers chacun. Ajoutés à la main le 30/11/2026 dans `analyses/` : `leaderboard_metrics.csv` (E0, E1 v1) et `cs_analysis_e0_e1v1.csv` (E1 v1).
+
+## D051 — Configuration d'E3 : LoRA sur l'attention et le MLP
+- **Date :** 30/11/2026. **Statut :** en vigueur, validée par Amine. Remplace le choix des couches de D035 pour E3.
+- **Choix :** LoRA sur toutes les couches linéaires de l'attention et du MLP, dans l'encodeur et le décodeur : `q_proj`, `k_proj`, `v_proj`, `out_proj`, `fc1`, `fc2` (dans le décodeur, l'auto-attention et l'attention croisée). r = 16, alpha = 32, dropout = 0,05, lr = 1e-3 ; sans augmentation ; batch effectif 16, warmup 200, patience 4, au plus 5 époques, évaluation tous les 200 pas sur le sous-ensemble de 600 (D037, D047) ; Model Registry `sawti-whisper-base-e3`. Fichier : `configs/experiments/e3_lora.yaml` ; seuls LoRA, le taux d'apprentissage et le nom du registre diffèrent d'E1.
+- **Paramètres entraînés (calcul exact sur l'architecture de whisper-base, test `test_e3_parametres_entraines_whisper_base`) :** 2 162 688 sur 74 756 608, soit 2,89 % (modèle de base : 72 593 920, comme E0 et E1). Par couche : r × (entrée + sortie) ; encodeur 6 × (4 attention + fc1 + fc2) = 884 736 ; décodeur 6 × (8 attention + fc1 + fc2) = 1 277 952.
+- **Gradient checkpointing :** `enable_input_require_grads()` est appelé avant LoRA (`train/model.py`) et le Trainer utilise `use_reentrant=False`. Test sur CPU (`test_e3_lora_apprend_avec_gradient_checkpointing`, Whisper minuscule) : l'encodeur et le décodeur reçoivent des gradients, la perte baisse à chaque pas, les pertes sont identiques avec et sans checkpointing, et les poids de base ne bougent pas.
+- **Pourquoi :** LoRA sur l'attention seule fait moins bien, même avec peu de données (Thinking Machines, « LoRA Without Regret », 2025 ; Biderman et al. 2024, « LoRA Learns Less and Forgets Less », arXiv 2405.09673) ; sur Whisper, une étude utilise q, k, v, o, fc1, fc2 avec lr 1e-3 (Xu et al. 2024, arXiv 2408.10680).
+- **Bonus :** LoRA sur `q_proj` et `v_proj` seulement (ancien choix de D035). E4 (LoRA + augmentation) : couches à confirmer dans sa propre décision ; les tests r = 8 et 32 de D004 restent des bonus.
