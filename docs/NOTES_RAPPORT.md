@@ -90,9 +90,9 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 | Expérience | Description | Statut |
 |---|---|---|
 | E0 | Whisper-base zero-shot | fait (v15) |
-| E1 | full fine-tuning, sans augmentation (baseline) | v1 fait (v19) ; **v2 = référence** (D047) |
+| E1 | full fine-tuning, sans augmentation (baseline) | v1 fait (v19) ; **v2 fait (v29) = référence** (D047) |
 | E2 | full fine-tuning + augmentation | bonus prioritaire |
-| E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | prêt (D051), pas lancé |
+| E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | fait (sawti-run-e3 v1) |
 | E4 | LoRA + augmentation, r = 16 (bonus r = 8 et 32) | à faire |
 | E5 | dosage du bruit | bonus |
 
@@ -155,35 +155,116 @@ Arrêt à 1,13 époque sur 5. Choix sur la validation complète (1 361) : checkp
 | Bruité 5 dB | 2 000 | 0,745 [0,718–0,782] | 58,2 % [53,2–62,4] | 0,355 [0,330–0,388] | 71,7 % [67,3–75,2] |
 | Bruité 0 dB | 2 000 | 0,875 [0,827–0,934] | 60,1 % [54,8–64,3] | 0,500 [0,454–0,555] | 68,1 % [63,0–72,3] |
 
-Coûts : 72 593 920 paramètres entraînés (100 %) ; entraînement 4 239 s (avec les évaluations
-périodiques) ; transcription des tests 862 s ; pic GPU 3,09 Go ; environ 2,0 s par pas (avant D048).
+Coûts : 71 825 920 paramètres entraînés sur 72 593 920 (98,94 % ; les positions de l'encodeur,
+1 500 × 512 = 768 000, restent gelées dans Whisper) ; entraînement 4 239 s (avec les évaluations
+périodiques) ; réévaluation finale des 3 checkpoints 1 613 s ; transcription des tests 863 s ;
+pic GPU 3,09 Go ; environ 2,0 s par pas (avant D048).
 
-### E1 v2 — patience 4 (référence)
+### E1 v2 — full fine-tuning, patience 4 : RÉFÉRENCE (sawti-run v29, run MLflow `4a70b166567f4e35899abe3ad8d62567`, commit efe8a1d, Model Registry `sawti-whisper-base-e1` version 2)
 
-À compléter après le run (lancé le 30/11/2026).
+Lancé le 30/11/2026 (6 tentatives à cause de la file Kaggle, D049 ; RUNNING à 17 h 09).
+Lien : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/4a70b166567f4e35899abe3ad8d62567
+
+Évaluation pendant l'entraînement (WER sur le sous-ensemble de 600 ; perte de validation) :
+
+| Pas | 200 | 400 | 600 | 800 | 1000 | 1200 | 1400 | 1600 | 1800 | 2000 | 2200 | 2400 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| WER | 0,984 | 0,800 | 0,739 | 0,677 | 0,658 | 0,654 | 0,668 | 0,683 | 0,620 | 0,609 | 0,597 | 0,600 |
+| Perte | 1,095 | 0,908 | 0,824 | 0,774 | 0,734 | 0,711 | 0,686 | 0,662 | 0,652 | 0,646 | 0,635 | 0,631 |
+
+| Pas | 2600 | 2800 | 3000 | 3200 | 3400 | 3600 | **3800** | 4000 | 4200 | 4400 | 4600 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| WER | 0,609 | 0,608 | 0,576 | 0,577 | 0,590 | 0,570 | **0,558** | 0,583 | 0,582 | 0,584 | 0,579 |
+| Perte | 0,620 | 0,612 | 0,606 | 0,597 | 0,605 | 0,604 | 0,596 | 0,591 | 0,593 | 0,587 | 0,581 |
+
+Arrêt anticipé au pas 4600 (2,89 époques sur 5) : 4 évaluations sans progrès après le pas 3800.
+Avec la patience 2 d'E1 v1, il se serait arrêté au pas 1600. Choix sur la validation complète (1 361) :
+3800 → 0,573 ; **3600 → 0,567 (retenu)** ; 3000 → 0,581. Validation bruitée moyenne du retenu : 0,766.
+
+| Jeu | n | WER [IC] | CER [IC] | Gain WER sur E0 [IC] | Gain WER sur E1 v1 [IC] |
+|---|---|---|---|---|---|
+| Propre | 2 000 | 0,481 [0,465–0,498] | 0,179 [0,168–0,195] | 64,0 % [60,2–67,5] | 11,3 % [9,3–13,1] |
+| Spontané | 1 953 | 0,609 [0,597–0,623] | 0,238 [0,230–0,247] | 48,7 % [46,4–50,8] | 5,5 % [3,3–7,9] |
+| Code-switching | 194 | 0,619 [0,593–0,652] | 0,278 [0,255–0,311] | 55,9 % [49,3–61,1] | 11,3 % [2,7–23,0] |
+| Externe | 2 090 | 0,741 [0,730–0,754] | 0,319 [0,308–0,334] | 49,3 % [46,2–52,1] | 4,6 % [2,7–6,4] |
+| Bruité 20 dB | 2 000 | 0,532 [0,516–0,547] | 0,202 [0,191–0,219] | 65,2 % [61,4–68,7] | 11,8 % [7,6–16,3] |
+| Bruité 10 dB | 2 000 | 0,616 [0,600–0,632] | 0,259 [0,246–0,276] | 63,1 % [58,9–67,0] | 8,4 % [5,8–11,4] |
+| Bruité 5 dB | 2 000 | 0,699 [0,674–0,729] | 0,331 [0,308–0,358] | 60,8 % [56,3–64,7] | 6,2 % [1,2–10,9] |
+| Bruité 0 dB | 2 000 | 0,794 [0,761–0,838] | 0,453 [0,414–0,498] | 63,7 % [59,0–67,4] | 9,2 % [4,0–14,4] |
+
+Gain CER sur E0 : 77,6 / 65,5 / 69,3 / 67,3 / 79,3 / 76,6 / 73,6 / 71,1 % (mêmes jeux, dans l'ordre).
+Coûts : 71 825 920 paramètres entraînés (98,94 %) ; entraînement 4 740 s (4 600 pas, 23 évaluations
+d'environ 1 min comprises) ; 0,69 s par pas de calcul (D048) ; réévaluation finale 1 647 s ;
+transcription des tests 913 s ; commande complète 7 466 s (2 h 04) ; pic GPU 3,09 Go.
+
+### E3 — LoRA (attention + MLP), sans augmentation (sawti-run-e3 v1, run MLflow `7a158576a6674e93acdcdd6f861a0fd7`, commit 84454e4, Model Registry `sawti-whisper-base-e3` version 1)
+
+Lancé le 30/11/2026 à 17 h 47, en parallèle d'E1 v2 dans un notebook séparé (Kaggle accepte 2 sessions
+GPU à la fois) ; RUNNING tout de suite.
+Lien : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/7a158576a6674e93acdcdd6f861a0fd7
+
+| Pas | 200 | 400 | 600 | 800 | 1000 | 1200 | 1400 | 1600 | 1800 | **2000** | 2200 | 2400 | 2600 | 2800 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| WER | 0,790 | 0,825 | 0,819 | 0,744 | 0,805 | 0,713 | 0,749 | 0,685 | 0,644 | **0,636** | 0,690 | 0,638 | 0,762 | 0,649 |
+| Perte | 1,051 | 0,943 | 0,876 | 0,874 | 0,817 | 0,798 | 0,780 | 0,749 | 0,754 | 0,740 | 0,744 | 0,733 | 0,715 | 0,699 |
+
+Arrêt anticipé au pas 2800 (1,76 époque sur 5) : 4 évaluations sans progrès après le pas 2000.
+Le WER du sous-ensemble varie beaucoup (0,638 → 0,762 → 0,649) alors que la perte baisse encore.
+Choix sur la validation complète : 2000 → 0,654 ; **2400 → 0,632 (retenu)** ; 1800 → 0,644.
+Validation bruitée moyenne du retenu : 0,825.
+
+| Jeu | n | WER [IC] | CER [IC] | Gain WER sur E0 [IC] | Gain WER sur E1 v2 [IC] |
+|---|---|---|---|---|---|
+| Propre | 2 000 | 0,517 [0,501–0,533] | 0,188 [0,181–0,196] | 61,3 % [57,3–65,1] | −7,5 % [−10,4 ; −4,4] |
+| Spontané | 1 953 | 0,646 [0,636–0,657] | 0,255 [0,249–0,262] | 45,7 % [43,3–47,8] | −6,0 % [−8,5 ; −3,8] |
+| Code-switching | 194 | 0,660 [0,639–0,681] | 0,295 [0,281–0,310] | 53,0 % [46,3–58,5] | −6,6 % [−10,3 ; −1,6] |
+| Externe | 2 090 | 0,771 [0,761–0,782] | 0,340 [0,332–0,350] | 47,2 % [44,0–50,0] | −4,1 % [−5,9 ; −2,0] |
+| Bruité 20 dB | 2 000 | 0,569 [0,553–0,585] | 0,218 [0,210–0,227] | 62,8 % [58,7–66,5] | −7,1 % [−9,6 ; −4,2] |
+| Bruité 10 dB | 2 000 | 0,644 [0,629–0,660] | 0,277 [0,267–0,287] | 61,4 % [57,2–65,3] | −4,6 % [−6,9 ; −2,3] |
+| Bruité 5 dB | 2 000 | 0,714 [0,696–0,737] | 0,359 [0,336–0,387] | 60,0 % [55,7–63,7] | −2,0 % [−6,3 ; +2,2] |
+| Bruité 0 dB | 2 000 | 0,799 [0,781–0,821] | 0,466 [0,435–0,501] | 63,5 % [59,2–67,0] | −0,6 % [−5,4 ; +4,9] |
+
+Un gain négatif = E3 moins bon qu'E1 v2. E3 est significativement moins bon sur 6 jeux sur 8 ; à 5 et
+0 dB, l'écart n'est pas significatif (l'IC contient 0). Gain CER sur E1 v2 : −5,1 / −7,1 / −6,0 / −6,7 /
+−7,8 / −7,1 / −8,4 / −3,0 %.
+Coûts : 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) ; entraînement 4 113 s (2 800 pas,
+14 évaluations d'environ 1 min 20 comprises) ; 1,03 s par pas de calcul (plus lent qu'E1 : 0,69 s) ;
+réévaluation finale 1 277 s ; transcription des tests 665 s ; commande complète 6 211 s (1 h 44) ;
+pic GPU 2,46 Go (E1 : 3,09 Go).
+
+### Tableau qualité / coût (D028)
+
+| Expérience | Paramètres entraînés | WER propre | WER CS | WER 0 dB | Entraînement | s/pas | Pic GPU |
+|---|---|---|---|---|---|---|---|
+| E0 | 0 | 1,336 | 1,405 | 2,190 | — | — | 0,51 Go |
+| E1 v1 | 71,8 M (98,9 %) | 0,542 | 0,698 | 0,875 | 4 239 s (1 800 pas) | ≈ 2,0 (avant D048) | 3,09 Go |
+| **E1 v2** | 71,8 M (98,9 %) | **0,481** | **0,619** | **0,794** | 4 740 s (4 600 pas) | 0,69 | 3,09 Go |
+| E3 | 2,16 M (2,89 %) | 0,517 | 0,660 | 0,799 | 4 113 s (2 800 pas) | 1,03 | 2,46 Go |
 
 ## 6. Analyses
 
 ### Boucles (prédictions plus de 3 fois plus longues que la référence)
 
-| Jeu | E0 | E1 v1 |
-|---|---|---|
-| Propre | 32 | 0 |
-| Spontané | 83 | 3 |
-| CS | 20 | 1 |
-| Externe | 149 | 4 |
-| Bruité 20 / 10 / 5 / 0 dB | 50 / 62 / 73 / 106 | 3 / 2 / 3 / 10 |
+| Jeu | E0 | E1 v1 | E1 v2 | E3 |
+|---|---|---|---|---|
+| Propre | 32 | 0 | 0 | 0 |
+| Spontané | 83 | 3 | 5 | 2 |
+| CS | 20 | 1 | 1 | 0 |
+| Externe | 149 | 4 | 2 | 2 |
+| Bruité 20 / 10 / 5 / 0 dB | 50 / 62 / 73 / 106 | 3 / 2 / 3 / 10 | 0 / 0 / 3 / 3 | 0 / 0 / 3 / 3 |
 
 ### Latin dans les prédictions (nombre d'extraits)
 
-| Jeu | Références avec latin | E0 | E1 v1 |
-|---|---|---|---|
-| CS | 194 / 194 | 3 | 66 |
-| Spontané | 194 / 1 953 | 15 | 141 |
-| Externe | 1 / 2 090 | 17 | 52 |
-| Propre | 0 / 2 000 | 16 | 9 |
+| Jeu | Références avec latin | E0 | E1 v1 | E1 v2 | E3 |
+|---|---|---|---|---|---|
+| CS | 194 / 194 | 3 | 66 | 69 | 65 |
+| Spontané | 194 / 1 953 | 15 | 141 | 177 | 168 |
+| Externe | 1 / 2 090 | 17 | 52 | 94 | 67 |
+| Propre | 0 / 2 000 | 16 | 9 | 8 | 9 |
+| Bruité 20 / 10 / 5 / 0 dB | 0 / 2 000 | 14 / 16 / 12 / 7 | 7 / 12 / 7 / 6 | 16 / 17 / 15 / 12 | 13 / 10 / 11 / 8 |
 
-E1 v1 apprend à écrire le français en latin, mais en met aussi parfois là où la référence n'en a pas.
+Le fine-tuning apprend à écrire le français en latin, mais en met aussi là où la référence n'en a
+pas (test externe : 94 extraits pour E1 v2, contre 1 référence avec du latin).
 
 ### WER « leaderboard » (D042)
 
@@ -191,15 +272,17 @@ Normalisation de l'Open Universal Arabic ASR Leaderboard (`eval.py`, recopiée t
 le dépôt ne déclare aucune licence). Le latin n'y est PAS mis en minuscules ; la ponctuation est
 supprimée sans espace.
 
-| Jeu | E0 leaderboard (notre WER) | E1 v1 leaderboard [IC] (notre WER) | CER E1 v1 leaderboard |
-|---|---|---|---|
-| Propre | 1,334 (1,336) | 0,542 [0,527–0,558] (0,542) | 0,199 |
-| Spontané | 1,184 (1,189) | 0,643 [0,630–0,658] (0,645) | 0,251 |
-| CS | 1,406 (1,405) | 0,696 [0,639–0,796] (0,698) | 0,306 |
-| Externe | 1,487 (1,461) | 0,765 [0,749–0,783] (0,776) | 0,341 |
-| Bruité 20 / 10 / 5 / 0 dB | 1,528 / 1,659 / 1,783 / 2,188 | 0,602 / 0,672 / 0,745 / 0,874 | 0,235 / 0,289 / 0,354 / 0,500 |
+| Jeu | E0 (notre WER) | E1 v1 (notre WER) | E1 v2 [IC] (notre WER) | E3 [IC] (notre WER) |
+|---|---|---|---|---|
+| Propre | 1,334 (1,336) | 0,542 (0,542) | 0,480 (0,481) | 0,517 (0,517) |
+| Spontané | 1,184 (1,189) | 0,643 (0,645) | 0,607 [0,595–0,620] (0,609) | 0,644 [0,634–0,656] (0,646) |
+| CS | 1,406 (1,405) | 0,696 (0,698) | 0,618 [0,592–0,651] (0,619) | 0,658 [0,637–0,679] (0,660) |
+| Externe | 1,487 (1,461) | 0,765 (0,776) | 0,727 [0,715–0,742] (0,741) | 0,760 [0,749–0,772] (0,771) |
+| Bruité 20 / 10 / 5 / 0 dB | 1,528 / 1,659 / 1,783 / 2,188 | 0,602 / 0,672 / 0,745 / 0,874 | 0,532 / 0,616 / 0,699 / 0,794 | 0,569 / 0,644 / 0,714 / 0,799 |
 
-Écart au plus 0,026 avec notre WER. Notre test MoulSot a 1 953 extraits, contre 1 962 chez
+CER leaderboard : E1 v1 0,199 / 0,251 / 0,306 / 0,341 / 0,235 / 0,289 / 0,354 / 0,500 ; E1 v2 0,179 /
+0,238 / 0,278 / 0,315 / 0,202 / 0,258 / 0,330 / 0,452 ; E3 0,188 / 0,255 / 0,294 / 0,337 / 0,218 /
+0,277 / 0,358 / 0,466. Écart au plus 0,026 avec notre WER. Notre test MoulSot a 1 953 extraits, contre 1 962 chez
 VoxaPlus (9 extraits en latin seul retirés, D012) : comparaison pas exacte.
 
 ### Code-switching : PIER et bascules (D040)
@@ -208,19 +291,22 @@ test_cs_moulsot : 194 extraits, 4 626 mots, dont 399 latins et 711 aux bascules.
 PIER = erreurs sur les mots latins de la référence / nombre de ces mots (Ugan et al. 2025) ;
 insertions rattachées au mot de référence suivant (convention).
 
-| Mesure | E0 | E1 v1 |
-|---|---|---|
-| WER | 1,405 [1,232–1,587] | 0,698 [0,642–0,798] |
-| PIER (mots latins) | 1,852 [1,003–3,050] | 0,902 [0,840–0,963] |
-| Erreur sur les mots arabes | 1,363 | 0,678 [0,615–0,788] |
-| Erreur aux bascules | 1,703 | 0,768 [0,722–0,809] |
-| Erreur ailleurs | 1,351 | 0,685 [0,620–0,803] |
-| Écart bascules − ailleurs | +0,353 [−0,287 ; +1,214] | +0,083 [−0,044 ; +0,166] (non significatif) |
-| Part de latin dans la prédiction | 0,1 % (5 mots) | 3,1 % [2,2–4,2] (référence : 8,6 %) |
-| Latin produit correct | 0 / 5 | 54 / 142 = 38,0 % [26,0–50,7] |
+| Mesure | E0 | E1 v1 | E1 v2 | E3 |
+|---|---|---|---|---|
+| WER | 1,405 [1,232–1,587] | 0,698 [0,642–0,798] | 0,619 [0,593–0,652] | 0,660 [0,639–0,681] |
+| PIER (mots latins) | 1,852 [1,003–3,050] | 0,902 [0,840–0,963] | 0,892 [0,832–0,949] | 0,982 [0,920–1,048] |
+| Erreur sur les mots arabes | 1,363 | 0,678 [0,615–0,788] | 0,592 [0,565–0,630] | 0,628 [0,607–0,650] |
+| Erreur aux bascules | 1,703 | 0,768 [0,722–0,809] | 0,736 [0,692–0,774] | 0,812 [0,767–0,852] |
+| Erreur ailleurs | 1,351 | 0,685 [0,620–0,803] | 0,598 [0,569–0,636] | 0,632 [0,611–0,654] |
+| Écart bascules − ailleurs | +0,353 [−0,287 ; +1,214] | +0,083 [−0,044 ; +0,166] | +0,138 [+0,081 ; +0,185] | +0,179 [+0,130 ; +0,220] |
+| Part de latin dans la prédiction | 0,1 % (5 mots) | 3,1 % [2,2–4,2] | 3,3 % [2,5–4,3] | 3,1 % [2,4–4,0] |
+| Latin produit correct | 0 / 5 | 54 / 142 = 38,0 % [26,0–50,7] | 59 / 147 = 40,1 % [28,6–51,7] | 39 / 133 = 29,3 % [20,2–39,2] |
 
-Lecture : E1 v1 se trompe nettement plus sur les mots français (PIER 0,902) que sur l'ensemble
-(0,698) ; l'erreur aux bascules n'est pas significativement plus haute.
+(Part de latin dans la référence : 8,6 %.)
+Lecture : tous les modèles fine-tunés se trompent nettement plus sur les mots français que sur
+l'ensemble (PIER 0,89 à 0,98 contre WER 0,62 à 0,70). Pour E1 v2 et E3, l'erreur aux bascules est
+significativement plus haute qu'ailleurs (IC au-dessus de 0). E3 (LoRA) a le PIER le plus haut et
+produit le latin le moins juste.
 Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme mot arabe.
 
 ## 7. État de l'art
