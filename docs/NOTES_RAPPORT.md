@@ -90,7 +90,8 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
   seulement ; pic après le gain jamais au-dessus de 1 ; features différentes d'une époque à l'autre et
   entre processus de lecture (après correction de la graine) ; validation identique aux features brutes
   (20/20) ; aucune perte de vitesse (E2 0,60 s, E4 0,90 s par pas, attente des données ≤ 0,009 s).
-  Constat : pic final jusqu'à 2,08 (vitesse ou pitch sur un extrait sans bruit), laissé tel quel.
+  Constat : pic final jusqu'à 2,08 (vitesse ou pitch sur un extrait sans bruit) ; corrigé : pic
+  ramené à 1 après la vitesse et le pitch, sans écrêtage (D053). Nombre d'extraits concernés : à compter.
 - Point à surveiller : la vitesse et le bruit peuvent faire baisser le résultat sur le test propre.
   Huh et al. 2023 (S3PRL) : modèles fine-tunés sur des données entièrement augmentées (vitesse ×0,5 à
   ×1,5, bruit gaussien) nettement moins bons sur le test d'origine (HuBERT, WER 6,84 → 23,14 % avec la
