@@ -39,7 +39,7 @@
 | D035 | LoRA sur q_proj et v_proj ; bonus q, k, v, o | en vigueur |
 | D036 | Corrections pour le rapport (planning S13, HITL obligatoire) | en vigueur |
 | D037 | Validation pendant l'entraînement (sous-ensemble fixe de 600), 3 meilleurs checkpoints réévalués, un seul GPU | en vigueur |
-| D038 | Ordre des expériences : une par nuit, E1 → E3 → E4 → E2 | en vigueur |
+| D038 | Ordre des expériences : une par nuit, E1 → E3 → E4 → E2 ; lancement vers 18 h | en vigueur |
 | D039 | kaggle/ecoute/ et kaggle/preview/ dans Git ; guide hors Git | en vigueur |
 | D040 | Bonus : points de bascule du CS ; test caché optionnel ; pas de graines multiples | en vigueur (analyse CS faite pour E0 et E1 v1) |
 | D041 | Human-in-the-Loop : confiance par mot, calibration, boucles à un humain, AUC | en vigueur |
