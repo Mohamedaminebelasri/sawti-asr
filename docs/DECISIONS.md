@@ -39,6 +39,8 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Choix :** DODa (atlasia, MIT, ≈ 9 h 46, 7 locuteurs) : train + test propre. MoulSot-Full (atlasia, ≈ 20 h prises sur ≈ 80 h, transcriptions Gemini, pas de licence déclarée) : train + tests spontané et code-switching. Casablanca-Maroc (UBC-NLP, CC BY-NC-ND, validation + test publiés) : test externe uniquement. ESC-50 (CC BY-NC 3.0) : bruits.
 - **Rejeté :** corpus Sawti (jamais reçu) ; NOISEX-92 (plus distribué officiellement, copie au statut juridique incertain) ; MGB-5 (sur demande ELRA) ; DVoice (licence non vérifiée) ; MDVC (non publié) ; Common Voice (pas de Darija).
 - **Source :** rapport de recherche « DATASET DE PROJET.pdf ».
+- **Licence de MoulSot vérifiée (30/11/2026) :** la carte du dataset [atlasia/MoulSot-Full](https://huggingface.co/datasets/atlasia/MoulSot-Full) ne déclare AUCUNE licence (pas de champ `license`, pas de fichier de licence, pas de section licence) ; elle dit que l'audio vient de vidéos YouTube publiques (51 chaînes) et que les transcriptions sont faites par Gemini 2.5 Pro. Le modèle [atlasia/moulsot.v0.3](https://huggingface.co/atlasia/moulsot.v0.3) est sous Apache-2.0 (« same as the base model ») : cette licence couvre le modèle, pas le dataset. Personne n'a été contacté.
+- **Conséquence :** rien n'est publié en public ; le modèle reste privé dans le Model Registry MLflow et le dataset Hugging Face reste privé. À écrire comme limite dans le rapport et dans la fiche du modèle (D042).
 
 ## D007 — Langue forcée « ar »
 - **Date :** 25/11/2026. **Statut :** en vigueur.
@@ -232,6 +234,12 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Date :** 29/11/2026. **Statut :** en vigueur.
 - **Choix :** analyse des points de bascule du code-switching (0 GPU). Test maison caché : optionnel en S12. Plusieurs graines : non (coût GPU).
 - **Remplace en partie :** les bonus de D027 (test maison caché et plusieurs graines).
+- **Analyse faite (30/11/2026), sur CPU, avec les prédictions déjà calculées :** `scripts/cs_switch_analysis.py` (`src/sawti_asr/evaluate/codeswitch.py`), réutilisable pour E2 à E4. Mesures complémentaires ; notre WER reste la métrique principale.
+  - **Méthode :** notre normalisation (latin gardé, en minuscules) et notre alignement mot à mot (jiwer). PIER (Ugan et al. 2025, arXiv 2501.09512) = erreurs sur les seuls mots latins de la référence / nombre de ces mots ; une insertion est rattachée au mot de référence qui la suit, et une insertion finale au dernier mot (convention, l'article ne la fixe pas ; la somme sur tous les mots redonne notre WER). Bascule = mot juste avant ou juste après un changement arabe ↔ latin. IC à 95 % par bootstrap sur les extraits.
+  - **test_cs_moulsot (194 extraits, 4 626 mots, dont 399 latins et 711 aux bascules) :**
+    - E1 v1 : WER 0,698 [0,642–0,798] ; PIER (mots latins) 0,902 [0,840–0,963] ; erreur sur les mots arabes 0,678 [0,615–0,788] ; erreur aux bascules 0,768 [0,722–0,809] contre 0,685 [0,620–0,803] ailleurs, écart +0,083 [−0,044 ; +0,166] (non significatif) ; latin produit : 3,1 % des mots prédits [2,2–4,2] (référence : 8,6 %), dont 54 / 142 corrects, soit 38,0 % [26,0–50,7].
+    - E0 : WER 1,405 [1,232–1,587] ; PIER 1,852 [1,003–3,050] ; 5 mots latins produits, 0 correct.
+  - **Limite :** un mot emprunté au français mais écrit en arabe dans la référence (règle D002) compte comme mot arabe, même s'il est français à l'oral.
 
 ## D041 — Human-in-the-Loop (détails en S12)
 - **Date :** 29/11/2026. **Statut :** en vigueur (directive de la feuille Excel, D036).
@@ -242,6 +250,11 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 ## D042 — Leçons de VoxaPlus
 - **Date :** 29/11/2026. **Statut :** en vigueur.
 - **(1)** Calculer aussi le WER avec la normalisation de l'Open Universal Arabic ASR Leaderboard.
+  - **Fait (30/11/2026) :** `normalize_arabic_text` recopiée telle quelle depuis `eval.py` du dépôt officiel (https://github.com/Natural-Language-Processing-Elm/open_universal_arabic_asr_leaderboard, commit 8fce859) dans `src/sawti_asr/evaluate/leaderboard.py` ; option `normalizer` de `evaluate/metrics.py`, notre WER est inchangé ; calcul sur CPU : `scripts/leaderboard_wer.py`. Copie identique à l'original sur les 56 948 textes de E0 et E1 v1.
+  - **Licence :** le dépôt ne déclare aucune licence (pas de fichier LICENSE, champ licence vide sur GitHub).
+  - **Latin :** PAS mis en minuscules (aucun `lower()` dans le code) ; ponctuation supprimée sans espace (« l'entrée » → « lentrée ») ; ء supprimé, ؤ → و, ئ → ي, و isolé collé au mot suivant.
+  - **Résultats (WER leaderboard [IC 95 %] ; notre WER entre parenthèses) :** E1 v1 : propre 0,542 [0,527–0,558] (0,542) ; spontané 0,643 [0,630–0,658] (0,645) ; CS 0,696 [0,639–0,796] (0,698) ; externe 0,765 [0,749–0,783] (0,776) ; bruité 20 dB 0,602 (0,603), 10 dB 0,672 (0,672), 5 dB 0,745 (0,745), 0 dB 0,874 (0,875). E0 : propre 1,334 (1,336) ; spontané 1,184 (1,189) ; CS 1,406 (1,405) ; externe 1,487 (1,461) ; bruité 1,528 / 1,659 / 1,783 / 2,188. CER leaderboard E1 v1 : 0,199 / 0,251 / 0,306 / 0,341 / 0,235 / 0,289 / 0,354 / 0,500. Écart avec notre WER : au plus 0,026 (test externe d'E0) ; tableaux complets dans `leaderboard_metrics.csv` de chaque dossier de résultats.
+  - **Écart de test avec VoxaPlus :** notre test MoulSot a 1 953 extraits, contre 1 962 chez VoxaPlus (9 extraits en latin seul retirés, D012) : les chiffres ne sont pas exactement comparables.
 - **(2)** Écrire une fiche du modèle (paramètres, écriture produite, limites, licences des données) dans le Model Registry.
 - **(3)** En S12, évaluer MoulSot v0.3 et VoxaPlus sur notre test MoulSot, comme références.
 - **(4)** Vérifier l'oubli du français après le fine-tuning ; décision après les résultats sur le code-switching.
