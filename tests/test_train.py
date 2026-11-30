@@ -480,7 +480,8 @@ def test_check_augment_etapes_et_eval(petit_projet):
     data = load_from_disk(c["paths"]["processed"])
     _, proc = load_for_training(c)
     a = ca.check_steps(data["train"], aug, proc, 4, 0)
-    assert a["n_erreurs"] == 0 and a["gain_depasse_1"] == 0
+    assert a["n_erreurs"] == 0 and a["gain_depasse_1"] == 0 and a["final_depasse_1"] == 0
+    assert a["vitesse_ou_pitch_appliques"] == 4 and a["vitesse_pitch_depasse_1_avant_correction"] >= 0
     assert all(a["part_par_etape"][k] == 1.0 for k in ("speed_rate", "pitch_semitones", "gain_db", "snr_db", "spec_masks"))
     assert set(a["plis_de_bruit"]) <= {1, 2, 3, 4}
     e = ca.check_eval_untouched(c, data, proc, n=3)
