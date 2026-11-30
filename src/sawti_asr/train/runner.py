@@ -61,7 +61,12 @@ def make_compute_metrics(tokenizer, references: list[str], text_cfg: dict):
 
 
 def make_timing_callback(tracker):
-    """Durée de chaque pas d'entraînement (sans les évaluations) et de chaque évaluation."""
+    """Durée de chaque pas d'entraînement (sans les évaluations) et de chaque évaluation.
+
+    Les durées restent en mémoire ; MLflow ne reçoit que leur moyenne tous les
+    `logging_steps` pas. Un envoi à DagsHub à chaque pas attend la réponse du réseau
+    et faisait passer un pas de 0,65 s à environ 2 s (D048).
+    """
     from transformers import TrainerCallback
 
     class Timing(TrainerCallback):
@@ -69,6 +74,7 @@ def make_timing_callback(tracker):
             self.steps: list[float] = []
             self.evals: list[float] = []
             self._t = None
+            self._sent = 0
 
         def on_step_begin(self, args, state, control, **kw):
             self._t = time.time()
@@ -76,8 +82,12 @@ def make_timing_callback(tracker):
         def on_step_end(self, args, state, control, **kw):
             if self._t is not None:
                 self.steps.append(time.time() - self._t)
-                tracker.log_metrics({"time/step_seconds": self.steps[-1]}, step=state.global_step)
                 self._t = None
+            every = max(int(getattr(args, "logging_steps", 1) or 1), 1)
+            if state.global_step % every == 0 and len(self.steps) > self._sent:
+                window = self.steps[self._sent:]
+                tracker.log_metrics({"time/step_seconds": float(np.mean(window))}, step=state.global_step)
+                self._sent = len(self.steps)
 
         def on_evaluate(self, args, state, control, metrics=None, **kw):
             if metrics and "eval_runtime" in metrics:
