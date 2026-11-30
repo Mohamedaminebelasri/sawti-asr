@@ -53,3 +53,4 @@
 | D050 | docs/NOTES_RAPPORT.md complété après chaque étape ; prédictions et analyses dans MLflow | en vigueur |
 | D051 | E3 : LoRA sur q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, lr 1e-3 ; 2 162 688 paramètres entraînés (2,89 %) | en vigueur |
 | D052 | lr de LoRA revu : E3b 5e-4 et E3c 2e-4 (même arrêt pour tous) ; meilleur lr choisi sur la validation pour E4 | en vigueur |
+| D053 | E2 et E4 : configs (lr d'E4 à fixer), graine d'augmentation par époque, court test de l'augmentation réussi, arrêt si plus de 2 fois plus lent | en vigueur |
