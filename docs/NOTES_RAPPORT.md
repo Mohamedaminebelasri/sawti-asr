@@ -85,16 +85,28 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 
   Ordre : vitesse → pitch → gain → bruit. Rejetés : SNR 5-20 et 0-30, vitesse ×0,8-1,2, time warping.
 
+- Court test avant E2 et E4 (D053, Kaggle version 30) : 300 extraits du train, 0 erreur ; parts
+  observées vitesse 0,297, pitch 0,277, gain 0,503, bruit 0,490, SpecAugment 1,0 ; bruits des plis 1-4
+  seulement ; pic après le gain jamais au-dessus de 1 ; features différentes d'une époque à l'autre et
+  entre processus de lecture (après correction de la graine) ; validation identique aux features brutes
+  (20/20) ; aucune perte de vitesse (E2 0,60 s, E4 0,90 s par pas, attente des données ≤ 0,009 s).
+  Constat : pic final jusqu'à 2,08 (vitesse ou pitch sur un extrait sans bruit), laissé tel quel.
+- Point à surveiller : la vitesse et le bruit peuvent faire baisser le résultat sur le test propre.
+  Huh et al. 2023 (S3PRL) : modèles fine-tunés sur des données entièrement augmentées (vitesse ×0,5 à
+  ×1,5, bruit gaussien) nettement moins bons sur le test d'origine (HuBERT, WER 6,84 → 23,14 % avec la
+  vitesse), alors que SpecAugment l'améliore un peu (6,37 %). Notre cadre est plus doux (p = 0,3 à 0,5,
+  vitesse ×0,9 à ×1,1, vrais bruits) : à vérifier sur le test propre d'E2 et d'E4.
+
 ## 4. Méthode (E0–E5)
 
 | Expérience | Description | Statut |
 |---|---|---|
 | E0 | Whisper-base zero-shot | fait (v15) |
 | E1 | full fine-tuning, sans augmentation (baseline) | v1 fait (v19) ; **v2 fait (v29) = référence** (D047) |
-| E2 | full fine-tuning + augmentation | bonus prioritaire |
+| E2 | full fine-tuning + augmentation (lr 1e-5) : seule l'augmentation diffère d'E1 | prêt (D053), pas lancé |
 | E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | fait (sawti-run-e3 v1) |
-| E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | prêts, nuit du 01/12/2026 |
-| E4 | LoRA + augmentation, r = 16, meilleur lr des E3 (bonus r = 8 et 32) | à faire |
+| E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | prêts, heure à décider par Amine |
+| E4 | LoRA + augmentation, r = 16, meilleur lr des E3 (à fixer) ; seule l'augmentation diffère d'E3 (bonus r = 8 et 32) | prêt (D053), lr à fixer |
 | E5 | dosage du bruit | bonus |
 
 Ordre : E1 → E3 → E4 → E2, une par nuit, lancées vers 18 h (D005, D038).
@@ -393,7 +405,10 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
   l'oubli du français après fine-tuning (D042).
 - Human-in-the-Loop : confiance par mot, calibration par température, boucles envoyées à un humain,
   AUC (D041).
-- Notebooks reproductibles (D046, réservée, consigne de l'encadrant).
+- Notebooks reproductibles (D046, réservée, consigne de l'encadrant) ; un notebook dédié à l'augmentation
+  en S12 (extraits avant et après, spectrogrammes, preuve qu'elle ne touche ni la validation ni le test).
+- Réverbération (réponses impulsionnelles de salles) : non ajoutée, car nos jeux de test n'en contiennent
+  pas ; piste pour un usage réel (Ko et al. 2017, cité par Huh et al. 2023).
 
 ## 12. Sources
 
@@ -412,7 +427,8 @@ Confiance et Human-in-the-Loop :
 - Identifying and Calibrating Overconfidence in Noisy Speech Recognition (Huo et al.) : https://arxiv.org/abs/2509.07195
 - From Text Metrics to Model Internals: A Study of Whisper ASR Hallucination Detection (Jasiński et al.) : https://arxiv.org/abs/2606.23060
 
-Augmentation (D020) :
+Augmentation (D020, D053) :
+- A Comparison of Speech Data Augmentation Methods Using S3PRL Toolkit (Huh et al. 2023) : https://arxiv.org/abs/2303.00510 (tableau 2 : test d'origine plus mauvais après vitesse ou bruit, meilleur après SpecAugment)
 - Ko et al. 2015, perturbation de vitesse (×0,9 / 1,0 / 1,1).
 - Park et al. 2019, SpecAugment (politique LD).
 - Audiomentations (bibliothèque, p = 0,5 par défaut).
