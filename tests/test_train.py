@@ -214,3 +214,36 @@ def test_essai_coupe_puis_repris_sans_test_ni_termine(petit_projet):
     assert s2["resumed_from"].endswith("checkpoint-2") and s2["final_step"] == 4
     assert s2["essai"] and "test" not in s2 and s2["timing"]["n_steps"] == 2
     assert (out / TRIAL_FILE).exists() and not (out / DONE_FILE).exists()
+
+
+# ------------------------------------------------------------------ vitesse (D048)
+def test_mesure_de_vitesse_et_options_de_lecture(petit_projet, tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    from datasets import load_from_disk
+
+    from sawti_asr.train.model import load_for_training
+    from sawti_asr.train.runner import training_arguments
+
+    racine, cfg = petit_projet
+    c = cfg(dataloader_num_workers=2, dataloader_persistent_workers=True)
+    args = training_arguments(c, tmp_path, cuda=False)
+    assert args.dataloader_num_workers == 2 and args.dataloader_persistent_workers
+    assert training_arguments(cfg(), tmp_path, cuda=False).dataloader_persistent_workers is False
+    assert training_arguments(c, tmp_path, cuda=False, max_steps=3).max_steps == 3
+
+    spec = importlib.util.spec_from_file_location("bench_speed", Path("scripts/bench_speed.py"))
+    bench = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bench)
+    c = cfg()
+    train = load_from_disk(c["paths"]["processed"])["train"]
+    _, processor = load_for_training(c)
+    a = bench.bench_cpu(train, processor, 3, 0)
+    assert a["lecture_audio_s"]["n"] == 3 and a["sampling_rate"] == 16000
+    from sawti_asr.train.data import SpeechCollator, make_transform
+    ds = train.with_transform(make_transform(processor, None, 32))
+    b = bench.bench_loader(ds, SpeechCollator(processor, 0), 0, False, 2, 4)
+    assert b["par_lot_s"]["n"] == 2
+    d = bench.bench_trainer(c, "w0-off", 4, tmp_path)
+    assert d["pas"] == 4 and d["mlflow_par_pas"] is False and d["pas_reel_s"]["n"] == 1
