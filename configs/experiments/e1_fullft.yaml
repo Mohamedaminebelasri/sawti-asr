@@ -27,7 +27,7 @@ train:
   eval_steps: 200               # évaluation ET checkpoint tous les 200 pas (D023)
   save_steps: 200
   logging_steps: 25
-  early_stopping_patience: 2    # arrêt après 2 évaluations sans progrès du WER (D023)
+  early_stopping_patience: 4    # arrêt après 4 évaluations sans progrès du WER (D023, D047)
   keep_best_checkpoints: 3      # k meilleurs gardés (+ le dernier) puis réévalués (D037)
   dataloader_num_workers: 2
   max_label_length: 448         # limite du décodeur de Whisper (jetons)
