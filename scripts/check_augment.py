@@ -44,7 +44,7 @@ def check_steps(train, aug, processor, n: int, seed: int) -> dict:
 
     idx = np.random.default_rng(seed).choice(len(train), min(n, len(train)), replace=False)
     seen, folds, errors = Counter(), Counter(), []
-    peaks_gain, peaks_out, secs = [], [], []
+    peaks_gain, peaks_sp, peaks_out, secs = [], [], [], []
     for i in idx:
         y = np.asarray(train[int(i)]["audio"]["array"], dtype=np.float32)
         t0 = time.perf_counter()
@@ -64,6 +64,8 @@ def check_steps(train, aug, processor, n: int, seed: int) -> dict:
             folds[esc50_fold(last["noise_file"])] += 1
         if "peak_after_gain" in last:
             peaks_gain.append(last["peak_after_gain"])
+        if "peak_after_speed_pitch" in last:
+            peaks_sp.append(last["peak_after_speed_pitch"])
         peaks_out.append(float(np.abs(out).max()) if len(out) else 0.0)
     n_ok = len(secs)
     return {"extraits": int(len(idx)), "erreurs": errors[:5], "n_erreurs": len(errors),
@@ -71,7 +73,11 @@ def check_steps(train, aug, processor, n: int, seed: int) -> dict:
             "plis_de_bruit": dict(sorted(folds.items())),
             "pic_max_apres_gain": round(max(peaks_gain), 6) if peaks_gain else None,
             "gain_depasse_1": int(sum(p > 1.0 + 1e-6 for p in peaks_gain)),
+            "vitesse_ou_pitch_appliques": len(peaks_sp),
+            "vitesse_pitch_depasse_1_avant_correction": int(sum(p > 1.0 for p in peaks_sp)),
+            "pic_max_vitesse_pitch_avant_correction": round(max(peaks_sp), 6) if peaks_sp else None,
             "pic_max_final": round(max(peaks_out), 6) if peaks_out else None,
+            "final_depasse_1": int(sum(p > 1.0 + 1e-6 for p in peaks_out)),
             "s_par_extrait_cpu": round(float(np.mean(secs)), 4) if secs else None}
 
 
