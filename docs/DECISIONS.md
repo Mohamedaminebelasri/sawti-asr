@@ -348,3 +348,9 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
   - Validation et test : features de la validation identiques aux features brutes (20 / 20) ; l'augmenteur est inactif hors du train.
   - 30 pas sans évaluation (sans MLflow) : E2 0,60 s par pas (calcul 0,59 s), E4 (lr provisoire 1e-3) 0,90 s par pas (calcul 0,90 s) ; attente des données au plus 0,009 s : l'augmentation ne ralentit pas l'entraînement. Pic GPU : E2 2,74 Go, E4 2,06 Go.
 - **Vitesse au vrai lancement :** pendant les 15 premières minutes d'E2 et d'E4, lire le temps par pas dans MLflow (`time/step_seconds`). S'il dépasse 2 fois le temps sans augmentation (E1 v2 : 0,69 s, donc environ 1,4 s pour E2 ; E3 : 1,03 s, donc environ 2,0 s pour E4), arrêter le run et prévenir Amine.
+
+## D054 — E4b : LoRA + augmentation avec un lr plus bas (2e-4)
+- **Date :** 01/12/2026. **Statut :** en vigueur, validée par Amine. Complète D052 et D053.
+- **Constat (E4, lr 5e-4) :** arrêt anticipé au pas 2800 (1,76 époque) avec un WER du sous-ensemble instable (0,624 au pas 2000, puis 0,709, 0,676, 0,693, 0,642) alors que la perte baissait encore (0,638), comme E3 avec lr 1e-3. L'augmentation rend l'entraînement plus bruité et LoRA y est sensible au lr.
+- **Choix :** E4b = E4 avec lr 2e-4 (celui d'E3c), tout le reste identique (`configs/experiments/e4b_lora_aug_lr2e-4.yaml`, Model Registry `sawti-whisper-base-e4b`) ; test `test_e4b_seul_le_lr_change`. La règle d'arrêt ne change pas (patience 4 sur le WER, D047), pour des comparaisons justes. Le choix entre E4 et E4b se fait sur la validation propre complète, jamais sur le test (D025). E4 reste dans le rapport.
+- **Lancement :** notebook séparé `sawti-run-e4b` (`scripts/make_kernel.py`), règle 13, contrôle de vitesse D053 (seuil 2,0 s par pas).
