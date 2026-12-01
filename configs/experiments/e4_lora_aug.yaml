@@ -1,4 +1,4 @@
-# E4 — comme E3 (e3_lora.yaml) + augmentation : seule l'augmentation diffère, et le lr est à fixer (D052, D053).
+# E4 — comme E3 (e3_lora.yaml) + augmentation, avec le lr retenu pour LoRA (5e-4, E3b) (D052, D053).
 # Chargé après base.yaml, data.yaml et augment.yaml (scripts/train.py).
 # Mêmes réglages qu'E1 (D037, D047, D048) sauf LoRA et le taux d'apprentissage.
 experiment_id: E4
@@ -22,10 +22,9 @@ lora:                           # D051 (remplace le choix des couches de D035 po
 
 train:
   output_dir: checkpoints/e4    # sur Kaggle : --output-dir /kaggle/working/... (gardé entre sessions)
-  # À FIXER : meilleur lr d'E3 (1e-3), E3b (5e-4) et E3c (2e-4) sur la validation propre
-  # complète (D052). Tant qu'il vaut null, scripts/train.py refuse le lancement complet ;
-  # un essai (--trial) exige --learning-rate.
-  learning_rate: null
+  # Meilleur lr de LoRA sur la validation propre complète (D052) : E3 1e-3 -> 0,632 ;
+  # E3b 5e-4 -> 0,524 ; E3c 2e-4 -> 0,555. Retenu : 5e-4 (validé par Amine le 01/12/2026).
+  learning_rate: 5.0e-4
   per_device_train_batch_size: 16
   gradient_accumulation_steps: 1  # batch effectif 16 (D004)
   warmup_steps: 200             # montée linéaire du lr sur 200 pas (D037)
