@@ -110,6 +110,7 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 | E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | fait (sawti-run-e3 v1) |
 | E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | faits (sawti-run-e3b et -e3c v1, 30/11/2026 23 h 55) ; **lr 5e-4 retenu** sur la validation |
 | E4 | LoRA + augmentation, r = 16, lr 5e-4 (meilleur des E3, D052) ; seule l'augmentation diffère d'E3b (bonus r = 8 et 32) | fait (sawti-run-e4 v1, 01/12/2026) |
+| E4b | comme E4, lr 2e-4 (D054) : E4 s'était arrêté à 1,76 époque avec un WER instable | lancé le 01/12/2026 |
 | E5 | dosage du bruit | bonus |
 
 Ordre : E1 → E3 → E4 → E2, une par nuit, lancées vers 18 h (D005, D038).
