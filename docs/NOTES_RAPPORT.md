@@ -110,7 +110,7 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 | E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | fait (sawti-run-e3 v1) |
 | E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | faits (sawti-run-e3b et -e3c v1, 30/11/2026 23 h 55) ; **lr 5e-4 retenu** sur la validation |
 | E4 | LoRA + augmentation, r = 16, lr 5e-4 (meilleur des E3, D052) ; seule l'augmentation diffère d'E3b (bonus r = 8 et 32) | fait (sawti-run-e4 v1, 01/12/2026) |
-| E4b | comme E4, lr 2e-4 (D054) : E4 s'était arrêté à 1,76 époque avec un WER instable | lancé le 01/12/2026 |
+| E4b | comme E4, lr 2e-4 (D054) : E4 s'était arrêté à 1,76 époque avec un WER instable | fait (sawti-run-e4b v5, 01/12/2026) ; E4 retenu sur la validation |
 | E5 | dosage du bruit | bonus |
 
 Ordre : E1 → E3 → E4 → E2, une par nuit, lancées vers 18 h (D005, D038).
@@ -380,6 +380,46 @@ réévaluation finale 1 515 s, test 865 s, commande 6 593 s (1 h 50), pic GPU 3,
 (2,89 %), 0,96 s par pas, entraînement 3 881 s, réévaluation 1 451 s, test 735 s, commande 6 195 s
 (1 h 43), pic GPU 2,46 Go.
 
+### E4b (LoRA lr 2e-4 + augmentation) (D054)
+
+Lancé le 01/12/2026 à 17 h 56 (commit 6605430) ; 4 versions restées plus de 15 min en file d'attente,
+annulées puis relancées (règle 13) ; version 5 RUNNING à 19 h 12. Vitesse à 15 min : 0,96 s par pas
+réel (seuil 2,0 s) : OK.
+Lien : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/567108e7c1574df98edfd5272721a2b4 (Model Registry `sawti-whisper-base-e4b` version 1)
+
+Évaluation pendant l'entraînement (WER du sous-ensemble ; perte) : 0,937 (200 ; 1,190), 0,870 (400),
+0,808 (600), 0,802 (800), **0,723 (1000 ; 0,825)**, puis 0,764 / 0,732 / 0,760 / 0,756 (pas 1200 à 1800) :
+arrêt au pas 1800 (1,13 époque) alors que la perte baissait encore (0,722).
+Choix du checkpoint (validation complète) : 1000 → 0,753 ; **1400 → 0,709 (retenu)** ; 1800 → 0,725.
+Validation bruitée moyenne du retenu : 0,828.
+
+**Choix E4 / E4b (validation propre complète, D025, D054) :** E4 0,640 contre E4b 0,709 → **E4 retenu**
+(validation bruitée : 0,826 contre 0,828).
+
+| Jeu | E4b WER [IC] | E4b CER | Gain sur E4 [IC] | Gain sur E3b [IC] |
+|---|---|---|---|---|
+| Propre | 0,588 [0,572–0,604] | 0,218 | −18,3 % [−21,2 ; −15,6] | −40,0 % [−44,1 ; −36,1] |
+| Spontané | 0,695 [0,686–0,706] | 0,282 | −4,3 % [−7,2 ; −1,2] | −23,2 % [−25,5 ; −20,7] |
+| CS | 0,712 [0,689–0,740] | 0,320 | −7,9 % [−14,0 ; −0,1] | −19,3 % [−26,8 ; −10,0] |
+| Externe | 0,804 [0,793–0,817] | 0,361 | −3,7 % [−6,6 ; −0,6] | −12,3 % [−14,3 ; −10,5] |
+| Bruité 20 dB | 0,617 [0,601–0,632] | 0,240 | −19,4 % [−22,6 ; −16,6] | −28,7 % [−34,8 ; −21,5] |
+| Bruité 10 dB | 0,667 [0,652–0,681] | 0,284 | −15,6 % [−18,3 ; −13,4] | −20,2 % [−23,2 ; −17,2] |
+| Bruité 5 dB | 0,735 [0,716–0,755] | 0,338 | −16,4 % [−19,3 ; −13,7] | −15,7 % [−19,1 ; −12,5] |
+| Bruité 0 dB | 0,788 [0,771–0,811] | 0,419 | −5,2 % [−11,2 ; +1,2] | +0,4 % [−6,2 ; +7,0] |
+
+Gain sur E0 : de 41,5 % (spontané) à 64,0 % (0 dB). Gain sur E1 v2 : de −22,3 % (propre) à +0,8 % (0 dB).
+Lecture : avec lr 2e-4 et l'augmentation, l'apprentissage est lent et le WER du sous-ensemble assez
+irrégulier pour que l'arrêt anticipé (patience 4) coupe à 1,13 époque : E4b est sous-entraîné. Les
+deux runs LoRA avec augmentation (E4, E4b) se sont arrêtés bien plus tôt que E3b (4,65 époques).
+
+Analyses : boucles 1 / 2 / 0 / 2 / 1 / 1 / 2 / 2 ; extraits avec du latin (CS / spontané / externe /
+propre) 52 / 117 / 53 / 10 ; WER leaderboard 0,588 / 0,693 / 0,711 / 0,794 / 0,616 / 0,667 / 0,735 /
+0,788. Code-switching : PIER 0,927 [0,865–0,975] ; erreur aux bascules 0,819 contre 0,693 ailleurs
+(+0,126 [+0,080 ; +0,168]) ; latin produit correct 40 / 100 = 40,0 %. Extraits au-dessus de 1 après
+vitesse et pitch : 2 161 sur 14 667 (14,7 %), sur 28 877 extraits augmentés.
+Coûts : 2 162 688 paramètres entraînés (2,89 %), 0,95 s par pas de calcul, entraînement 2 649 s,
+réévaluation finale 1 337 s, test 676 s, commande 5 488 s (1 h 31), pic GPU 2,46 Go.
+
 ### Modèle « production » (D025, sur la validation)
 
 | Expérience | Validation propre | Validation bruitée (moyenne) |
@@ -390,9 +430,10 @@ réévaluation finale 1 515 s, test 865 s, commande 6 593 s (1 h 50), pic GPU 3,
 | **E3b** | **0,524** | **0,734** |
 | E3c | 0,555 | 0,751 |
 | E4 | 0,640 | 0,826 |
+| E4b | 0,709 | 0,828 |
 
 E3b a le meilleur WER sur la validation bruitée et aussi sur la validation propre : c'est le modèle
-« production » selon D025 (choix fait sur la validation seulement).
+« production » selon D025 (choix fait sur la validation seulement). Revérifié avec E4b (01/12/2026) : inchangé.
 
 ### Analyse d'E3 et nouveau plan pour LoRA (D052)
 
@@ -421,6 +462,7 @@ E3b a le meilleur WER sur la validation bruitée et aussi sur la validation prop
 | E3c (lr 2e-4) | 2,16 M (2,89 %) | 0,458 | 0,620 | 0,771 | 7 950 s (5 600 pas) | 0,99 | 2,46 Go |
 | E2 (full FT + aug.) | 71,8 M (98,9 %) | 0,511 | 0,710 | **0,735** | 4 048 s (4 000 pas) | 0,70 | 3,09 Go |
 | E4 (LoRA + aug.) | 2,16 M (2,89 %) | 0,497 | 0,660 | 0,749 | 3 881 s (2 800 pas) | 0,96 | 2,46 Go |
+| E4b (LoRA lr 2e-4 + aug.) | 2,16 M (2,89 %) | 0,588 | 0,712 | 0,788 | 2 649 s (1 800 pas) | 0,95 | 2,46 Go |
 
 ## 6. Analyses
 
@@ -549,7 +591,9 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 - Une seule graine par expérience (coût GPU, D040).
 - Arrêt anticipé sur le WER du sous-ensemble de 600 : E3 et E4 se sont arrêtés à 1,76 époque alors que
   la perte baissait encore ; la comparaison E4 / E3b mélange l'effet de l'augmentation et celui de
-  l'arrêt anticipé (même règle pour toutes les expériences, D047, D052).
+  l'arrêt anticipé (même règle pour toutes les expériences, D047, D052). E4b (lr 2e-4) s'est arrêté
+  encore plus tôt (1,13 époque) : avec l'augmentation, l'arrêt sur le WER du sous-ensemble coupe LoRA
+  avant la convergence (perte encore en baisse).
 - La normalisation du leaderboard vient d'un dépôt sans licence déclarée (D042).
 - Comparaison LoRA / full fine-tuning : 3 lr testés pour LoRA (1e-3, 5e-4, 2e-4 ; choix sur la validation,
   D052) contre un seul pour le full fine-tuning (1e-5, D004). La comparaison avantage donc un peu LoRA
