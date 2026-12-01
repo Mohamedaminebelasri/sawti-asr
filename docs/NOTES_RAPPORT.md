@@ -107,7 +107,7 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 | E1 | full fine-tuning, sans augmentation (baseline) | v1 fait (v19) ; **v2 fait (v29) = référence** (D047) |
 | E2 | full fine-tuning + augmentation (lr 1e-5) : seule l'augmentation diffère d'E1 | prêt (D053), pas lancé |
 | E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | fait (sawti-run-e3 v1) |
-| E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | prêts, heure à décider par Amine |
+| E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | faits (sawti-run-e3b et -e3c v1, 30/11/2026 23 h 55) ; **lr 5e-4 retenu** sur la validation |
 | E4 | LoRA + augmentation, r = 16, meilleur lr des E3 (à fixer) ; seule l'augmentation diffère d'E3 (bonus r = 8 et 32) | prêt (D053), lr à fixer |
 | E5 | dosage du bruit | bonus |
 
@@ -247,6 +247,75 @@ Coûts : 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) ; entraîneme
 réévaluation finale 1 277 s ; transcription des tests 665 s ; commande complète 6 211 s (1 h 44) ;
 pic GPU 2,46 Go (E1 : 3,09 Go).
 
+### E3b (lr 5e-4) et E3c (lr 2e-4) — choix du lr de LoRA (D052)
+
+Lancés en parallèle le 30/11/2026 à 23 h 55, dans deux notebooks séparés (RUNNING tout de suite,
+aucune relance), commit 4e24cff. Tout est identique à E3 sauf le lr.
+- E3b : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/28b753dedbe24748a1b09d64a4973707 (Model Registry `sawti-whisper-base-e3b` version 1)
+- E3c : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/528dae73754a4605b3fbd71689597ef2 (Model Registry `sawti-whisper-base-e3c` version 1)
+
+**Choix du lr sur la validation (D025, D052)** — WER de la validation propre complète (1 361) du
+checkpoint retenu :
+
+| Expérience | lr | Arrêt | Checkpoint retenu | WER validation propre | Validation bruitée (moyenne) |
+|---|---|---|---|---|---|
+| E3 | 1e-3 | pas 2800 (1,76 époque) | 2400 | 0,632 | 0,825 |
+| **E3b** | **5e-4** | pas 7400 (4,65 époques) | 6600 | **0,524** | **0,734** |
+| E3c | 2e-4 | pas 5600 (3,52 époques) | 4800 | 0,555 | 0,751 |
+| (E1 v2, full FT) | 1e-5 | pas 4600 (2,89 époques) | 3600 | 0,567 | 0,766 |
+
+→ Le meilleur lr de LoRA est 5e-4 (E3b), sur la validation propre comme sur la validation bruitée.
+
+Évaluation pendant l'entraînement (WER du sous-ensemble de 600), E3b : 0,946 (pas 200), 0,706 (600),
+0,614 (1400), 0,595 (2200), 0,577 (3000), 0,561 (3400), 0,554 (4200), 0,545 (5000), 0,543 (6200),
+0,533 (6400), **0,530 (6600)**, puis 0,540 / 0,537 / 0,538 / 0,537 (6800 à 7400) : arrêt au pas 7400.
+E3c : 0,976 (200), 0,717 (600), 0,643 (1200), 0,623 (1800), 0,586 (3200), 0,574 (3800), 0,560 (4000),
+0,557 (4400), **0,553 (4800)**, puis 0,570 / 0,564 / 0,561 / 0,567 : arrêt au pas 5600. Les courbes
+sont bien plus régulières qu'avec lr 1e-3, et la perte de validation descend jusqu'à 0,583 (E3b) et
+0,602 (E3c), contre 0,699 pour E3.
+
+| Jeu | E3b WER [IC] | E3b CER [IC] | E3c WER [IC] | E3c CER [IC] |
+|---|---|---|---|---|
+| Propre | 0,420 [0,406–0,435] | 0,149 [0,142–0,156] | 0,458 [0,443–0,473] | 0,163 [0,156–0,171] |
+| Spontané | 0,564 [0,553–0,576] | 0,222 [0,214–0,231] | 0,598 [0,585–0,613] | 0,236 [0,227–0,247] |
+| Code-switching | 0,597 [0,561–0,648] | 0,268 [0,242–0,305] | 0,620 [0,585–0,668] | 0,265 [0,246–0,292] |
+| Externe | 0,716 [0,704–0,729] | 0,303 [0,293–0,315] | 0,743 [0,730–0,758] | 0,318 [0,306–0,332] |
+| Bruité 20 dB | 0,479 [0,455–0,511] | 0,181 [0,166–0,204] | 0,505 [0,490–0,521] | 0,184 [0,176–0,192] |
+| Bruité 10 dB | 0,555 [0,538–0,571] | 0,226 [0,217–0,235] | 0,585 [0,569–0,600] | 0,246 [0,232–0,262] |
+| Bruité 5 dB | 0,635 [0,619–0,653] | 0,307 [0,287–0,332] | 0,678 [0,655–0,706] | 0,326 [0,302–0,357] |
+| Bruité 0 dB | 0,792 [0,742–0,850] | 0,453 [0,408–0,502] | 0,771 [0,744–0,804] | 0,434 [0,401–0,476] |
+
+Gain relatif de WER (bootstrap apparié, IC 95 %) :
+
+| Jeu | E3b sur E1 v2 | E3b sur E3 | E3c sur E1 v2 | E3c sur E3 |
+|---|---|---|---|---|
+| Propre | 12,6 % [10,2 ; 15,1] | 18,7 % [16,4 ; 21,0] | 4,7 % [2,1 ; 7,0] | 11,3 % [8,8 ; 13,6] |
+| Spontané | 7,4 % [5,2 ; 9,5] | 12,7 % [10,9 ; 14,5] | 1,9 % [−0,9 ; 4,4] | 7,5 % [5,0 ; 9,8] |
+| CS | 3,6 % [−4,7 ; 9,8] | 9,5 % [1,8 ; 14,3] | −0,2 % [−7,9 ; 5,6] | 6,0 % [−1,0 ; 10,4] |
+| Externe | 3,4 % [1,7 ; 5,1] | 7,2 % [5,6 ; 8,5] | −0,3 % [−2,5 ; 2,0] | 3,6 % [2,0 ; 5,2] |
+| Bruité 20 dB | 9,9 % [4,1 ; 14,1] | 15,9 % [10,5 ; 19,7] | 5,0 % [2,8 ; 7,2] | 11,2 % [8,9 ; 13,5] |
+| Bruité 10 dB | 10,0 % [7,8 ; 12,0] | 13,9 % [11,9 ; 15,9] | 5,0 % [3,2 ; 6,8] | 9,2 % [7,1 ; 11,1] |
+| Bruité 5 dB | 9,1 % [5,9 ; 12,7] | 11,0 % [8,4 ; 13,5] | 3,1 % [−1,8 ; 7,5] | 5,0 % [1,7 ; 7,6] |
+| Bruité 0 dB | 0,3 % [−6,0 ; 6,2] | 0,9 % [−5,9 ; 6,9] | 2,9 % [−2,2 ; 7,9] | 3,5 % [−0,8 ; 7,2] |
+
+Gain sur E0 : E3b de 51,0 % (externe) à 68,7 % (20 dB) ; E3c de 49,1 % à 67,0 %.
+Lecture : avec un lr de 5e-4, LoRA (2,89 % des paramètres) fait mieux que le full fine-tuning (E1 v2)
+sur 6 jeux sur 8 (non significatif sur le CS et à 0 dB). Ce test ne sert pas au choix (fait sur la
+validation) : il est rapporté une seule fois.
+
+Analyses : boucles E3b 0 / 2 / 1 / 3 / 1 / 0 / 0 / 5, E3c 0 / 5 / 1 / 4 / 0 / 0 / 3 / 3 (propre, spontané,
+CS, externe, 20, 10, 5, 0 dB) ; extraits avec du latin (CS / spontané / externe / propre) : E3b 72 / 169 /
+87 / 4, E3c 83 / 197 / 100 / 9. WER leaderboard : E3b 0,420 / 0,562 / 0,596 / 0,700 / 0,478 / 0,555 /
+0,635 / 0,791 ; E3c 0,458 / 0,596 / 0,619 / 0,727 / 0,505 / 0,585 / 0,678 / 0,771.
+Code-switching (test CS) : PIER E3b 0,902 [0,849–0,957], E3c 0,875 [0,813–0,929] ; erreur aux
+bascules E3b 0,761 contre 0,567 ailleurs (écart +0,194 [+0,120 ; +0,248]), E3c 0,729 contre 0,601
+(+0,128 [+0,065 ; +0,181]) ; latin produit correct E3b 58 / 147 = 39,5 %, E3c 71 / 186 = 38,2 %.
+
+Coûts : 2 162 688 paramètres entraînés (2,89 %) ; pic GPU 2,46 Go ; calcul 1,00 s par pas (E3b) et
+0,99 s (E3c) ; entraînement 10 579 s (E3b, 7 400 pas, 37 évaluations) et 7 950 s (E3c, 5 600 pas) ;
+réévaluation finale 1 311 s et 1 315 s ; test 692 s chacun ; commande complète 12 712 s (3 h 32) et
+10 122 s (2 h 49).
+
 ### Analyse d'E3 et nouveau plan pour LoRA (D052)
 
 - E3 (lr 1e-3) s'est arrêté à 1,76 époque, avec un WER du sous-ensemble très instable (0,638 → 0,762
@@ -270,6 +339,8 @@ pic GPU 2,46 Go (E1 : 3,09 Go).
 | E1 v1 | 71,8 M (98,9 %) | 0,542 | 0,698 | 0,875 | 4 239 s (1 800 pas) | ≈ 2,0 (avant D048) | 3,09 Go |
 | **E1 v2** | 71,8 M (98,9 %) | **0,481** | **0,619** | **0,794** | 4 740 s (4 600 pas) | 0,69 | 3,09 Go |
 | E3 | 2,16 M (2,89 %) | 0,517 | 0,660 | 0,799 | 4 113 s (2 800 pas) | 1,03 | 2,46 Go |
+| **E3b** (lr 5e-4) | 2,16 M (2,89 %) | **0,420** | **0,597** | 0,792 | 10 579 s (7 400 pas) | 1,00 | 2,46 Go |
+| E3c (lr 2e-4) | 2,16 M (2,89 %) | 0,458 | 0,620 | **0,771** | 7 950 s (5 600 pas) | 0,99 | 2,46 Go |
 
 ## 6. Analyses
 
