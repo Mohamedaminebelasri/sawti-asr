@@ -406,21 +406,25 @@ def test_e2_e4_seule_l_augmentation_change(sans_aug, avec_aug, ident):
     assert b["experiment_id"] == ident and b["registry"]["name"] == f"sawti-whisper-base-{ident.lower()}"
     cles = ["experiment_id", "description", "augment.enabled", "train.output_dir", "registry.name"]
     if ident == "E4":
-        assert b["train"]["learning_rate"] is None                  # à fixer (D052)
+        assert float(b["train"]["learning_rate"]) == 5e-4           # meilleur lr de LoRA (E3b, D052)
         cles.append("train.learning_rate")
     else:
         assert float(b["train"]["learning_rate"]) == 1e-5
     assert _sans(b, *cles) == _sans(a, *cles)                       # tout le reste est identique
 
 
-def test_lr_d_e4_a_fixer_bloque_le_lancement():
+def test_lr_a_fixer_bloque_le_lancement(tmp_path):
     import os
     import subprocess
     import sys
+    from pathlib import Path
 
+    exp = tmp_path / "lr_a_fixer.yaml"  # une config dont le lr n'est pas encore fixé (comme E4 avant D052)
+    exp.write_text(Path("configs/experiments/e4_lora_aug.yaml").read_text(encoding="utf-8")
+                   .replace("learning_rate: 5.0e-4", "learning_rate: null"), encoding="utf-8")
     env = {**os.environ, "PYTHONPATH": "src"}
     run = lambda *x: subprocess.run([sys.executable, "scripts/train.py", "--exp",  # noqa: E731
-                                     "configs/experiments/e4_lora_aug.yaml", *x],
+                                     str(exp), *x],
                                     capture_output=True, text=True, env=env, timeout=120)
     r = run("--no-tracking")
     assert r.returncode == 2 and "learning_rate est à fixer" in r.stderr
