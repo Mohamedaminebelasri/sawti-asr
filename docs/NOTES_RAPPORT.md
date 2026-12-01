@@ -91,8 +91,9 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
   entre processus de lecture (après correction de la graine) ; validation identique aux features brutes
   (20/20) ; aucune perte de vitesse (E2 0,60 s, E4 0,90 s par pas, attente des données ≤ 0,009 s).
   Constat : pic final jusqu'à 2,08 (vitesse ou pitch sur un extrait sans bruit) ; corrigé : pic
-  ramené à 1 après la vitesse et le pitch, sans écrêtage (D053). Nombre d'extraits concernés : compté
-  automatiquement pendant E2 (MLflow `augment/vitesse_pitch_depasse_1`, `termine.json`), à noter ici.
+  ramené à 1 après la vitesse et le pitch, sans écrêtage (D053). Comptés pendant les vrais runs : E2,
+  64 074 extraits augmentés (4 000 pas × 16), dont 32 637 avec vitesse ou pitch et parmi eux 4 825
+  (14,8 %) au-dessus de 1 avant correction ; E4 : 44 877, 22 904 et 3 385 (14,8 %).
 - Point à surveiller : la vitesse et le bruit peuvent faire baisser le résultat sur le test propre.
   Huh et al. 2023 (S3PRL) : modèles fine-tunés sur des données entièrement augmentées (vitesse ×0,5 à
   ×1,5, bruit gaussien) nettement moins bons sur le test d'origine (HuBERT, WER 6,84 → 23,14 % avec la
@@ -105,10 +106,10 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 |---|---|---|
 | E0 | Whisper-base zero-shot | fait (v15) |
 | E1 | full fine-tuning, sans augmentation (baseline) | v1 fait (v19) ; **v2 fait (v29) = référence** (D047) |
-| E2 | full fine-tuning + augmentation (lr 1e-5) : seule l'augmentation diffère d'E1 | prêt (D053), pas lancé |
+| E2 | full fine-tuning + augmentation (lr 1e-5) : seule l'augmentation diffère d'E1 | fait (sawti-run-e2 v2, 01/12/2026) |
 | E3 | LoRA sans augmentation : q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, alpha 32, lr 1e-3 ; 2 162 688 paramètres entraînés sur 74 756 608 (2,89 %) | fait (sawti-run-e3 v1) |
 | E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | faits (sawti-run-e3b et -e3c v1, 30/11/2026 23 h 55) ; **lr 5e-4 retenu** sur la validation |
-| E4 | LoRA + augmentation, r = 16, meilleur lr des E3 (à fixer) ; seule l'augmentation diffère d'E3 (bonus r = 8 et 32) | prêt (D053), lr à fixer |
+| E4 | LoRA + augmentation, r = 16, lr 5e-4 (meilleur des E3, D052) ; seule l'augmentation diffère d'E3b (bonus r = 8 et 32) | fait (sawti-run-e4 v1, 01/12/2026) |
 | E5 | dosage du bruit | bonus |
 
 Ordre : E1 → E3 → E4 → E2, une par nuit, lancées vers 18 h (D005, D038).
@@ -316,6 +317,82 @@ Coûts : 2 162 688 paramètres entraînés (2,89 %) ; pic GPU 2,46 Go ; calcul 1
 réévaluation finale 1 311 s et 1 315 s ; test 692 s chacun ; commande complète 12 712 s (3 h 32) et
 10 122 s (2 h 49).
 
+### E2 (full FT + augmentation) et E4 (LoRA lr 5e-4 + augmentation) (D053)
+
+Lancés en parallèle le 01/12/2026 (commit ae91b86), notebooks séparés ; E4 RUNNING à 12 h 32 (1 tentative),
+E2 RUNNING à 12 h 48 (2 tentatives : version 1 restée 15 min en file, annulée puis relancée, règle 13).
+Vitesse contrôlée à 15 min (D053) : E2 0,72 s par pas réel (seuil 1,4), E4 0,97 s (seuil 2,0) : OK.
+- E2 : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/797c59c1e0594f459210fab57a775f82 (Model Registry `sawti-whisper-base-e2` version 1)
+- E4 : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/e621006c4cbc460e8d5bfb698f491757 (Model Registry `sawti-whisper-base-e4` version 1)
+
+Évaluation pendant l'entraînement (WER du sous-ensemble de 600) :
+- E2 : 0,940 (200), 0,821 (600), 0,690 (1000), 0,653 (1800), 0,619 (2400), 0,612 (2600), 0,606 (3000),
+  **0,599 (3200)**, puis 0,613 / 0,633 / 0,633 / 0,611 : arrêt au pas 4000 (2,51 époques) ; perte encore en
+  baisse (0,593).
+- E4 : 0,874 (200), 0,719 (600), 0,676 (1400), 0,649 (1600), **0,624 (2000)**, puis 0,709 / 0,676 / 0,693 /
+  0,642 : arrêt au pas 2800 (1,76 époque), WER très instable alors que la perte baisse encore (0,638).
+  Même arrêt précoce qu'E3 ; E3b (même lr, sans augmentation) était allé jusqu'à 4,65 époques.
+
+Choix des checkpoints (validation complète) : E2 3200 → 0,598 (bruitée 0,762) ; E4 2800 → 0,640 (bruitée 0,826).
+
+| Jeu | E2 WER [IC] | E2 CER | E4 WER [IC] | E4 CER |
+|---|---|---|---|---|
+| Propre | 0,511 [0,495–0,526] | 0,192 | 0,497 [0,481–0,513] | 0,183 |
+| Spontané | 0,661 [0,644–0,681] | 0,268 | 0,667 [0,647–0,690] | 0,284 |
+| Code-switching | 0,710 [0,643–0,820] | 0,325 | 0,660 [0,626–0,710] | 0,303 |
+| Externe | 0,767 [0,754–0,781] | 0,346 | 0,775 [0,755–0,800] | 0,346 |
+| Bruité 20 dB | 0,531 [0,515–0,546] | 0,205 | 0,517 [0,501–0,531] | 0,197 |
+| Bruité 10 dB | 0,598 [0,581–0,613] | 0,251 | 0,577 [0,560–0,592] | 0,240 |
+| Bruité 5 dB | 0,657 [0,641–0,672] | 0,306 | 0,632 [0,617–0,647] | 0,292 |
+| Bruité 0 dB | 0,735 [0,719–0,752] | 0,387 | 0,749 [0,712–0,801] | 0,393 |
+
+Gain relatif de WER (bootstrap apparié) — effet de l'augmentation (E2 contre E1 v2, E4 contre E3b) :
+
+| Jeu | E2 sur E1 v2 | E4 sur E3b | E4 sur E1 v2 |
+|---|---|---|---|
+| Propre | −6,3 % [−9,0 ; −3,6] | −18,4 % [−21,9 ; −14,8] | −3,4 % [−6,2 ; −0,7] |
+| Spontané | −8,6 % [−11,8 ; −5,8] | −18,1 % [−22,3 ; −14,4] | −9,4 % [−13,3 ; −5,7] |
+| CS | −14,6 % [−33,4 ; −3,5] | −10,6 % [−20,5 ; −1,1] | −6,7 % [−15,1 ; −0,0] |
+| Externe | −3,5 % [−5,5 ; −1,5] | −8,3 % [−11,8 ; −5,3] | −4,7 % [−8,2 ; −2,0] |
+| Bruité 20 dB | +0,1 % [−2,1 ; +2,3] | −7,8 % [−13,2 ; −1,4] | +2,9 % [+0,6 ; +5,1] |
+| Bruité 10 dB | +2,9 % [+0,9 ; +4,8] | −4,0 % [−6,5 ; −1,5] | +6,3 % [+4,3 ; +8,6] |
+| Bruité 5 dB | +6,1 % [+3,0 ; +9,6] | +0,6 % [−1,5 ; +2,8] | +9,7 % [+6,9 ; +13,2] |
+| Bruité 0 dB | +7,5 % [+3,5 ; +12,6] | +5,4 % [−2,6 ; +12,8] | +5,7 % [−1,8 ; +12,0] |
+
+Gain sur E0 : E2 de 44,4 % (spontané) à 66,4 % (0 dB) ; E4 de 43,9 % à 66,2 %.
+Lecture : l'augmentation rend le full fine-tuning plus robuste au fort bruit (E2 meilleur qu'E1 v2 à
+10, 5 et 0 dB) mais moins bon sur la parole propre, spontanée, le CS et le test externe : c'est le
+compromis annoncé par Huh et al. 2023 (S3PRL). Pour LoRA, E4 est moins bon qu'E3b partout sauf à 5
+et 0 dB (non significatif) ; mais E4 s'est arrêté à 1,76 époque contre 4,65 pour E3b, donc la
+comparaison mélange l'effet de l'augmentation et celui de l'arrêt anticipé.
+
+Analyses : boucles E2 1 / 8 / 2 / 3 / 1 / 2 / 2 / 2, E4 0 / 13 / 1 / 7 / 0 / 0 / 1 / 5 (propre, spontané,
+CS, externe, 20, 10, 5, 0 dB) ; extraits avec du latin (CS / spontané / externe / propre) : E2 71 / 163 /
+70 / 10, E4 67 / 134 / 76 / 8. WER leaderboard : E2 0,510 / 0,660 / 0,708 / 0,755 / 0,531 / 0,598 /
+0,657 / 0,735 ; E4 0,497 / 0,664 / 0,658 / 0,763 / 0,516 / 0,577 / 0,631 / 0,749.
+Code-switching : PIER E2 0,907 [0,835–0,981], E4 0,915 [0,861–0,967] ; erreur aux bascules E2 0,872
+contre 0,680 ailleurs (+0,192 [+0,014 ; +0,415]), E4 0,910 contre 0,615 (+0,295 [+0,138 ; +0,565]) ;
+latin produit correct E2 65 / 161 = 40,4 %, E4 53 / 157 = 33,8 %.
+
+Coûts : E2 71 825 920 paramètres entraînés (98,94 %), 0,70 s par pas de calcul, entraînement 4 048 s,
+réévaluation finale 1 515 s, test 865 s, commande 6 593 s (1 h 50), pic GPU 3,09 Go ; E4 2 162 688
+(2,89 %), 0,96 s par pas, entraînement 3 881 s, réévaluation 1 451 s, test 735 s, commande 6 195 s
+(1 h 43), pic GPU 2,46 Go.
+
+### Modèle « production » (D025, sur la validation)
+
+| Expérience | Validation propre | Validation bruitée (moyenne) |
+|---|---|---|
+| E1 v2 | 0,567 | 0,766 |
+| E2 | 0,598 | 0,762 |
+| E3 | 0,632 | 0,825 |
+| **E3b** | **0,524** | **0,734** |
+| E3c | 0,555 | 0,751 |
+| E4 | 0,640 | 0,826 |
+
+E3b a le meilleur WER sur la validation bruitée et aussi sur la validation propre : c'est le modèle
+« production » selon D025 (choix fait sur la validation seulement).
+
 ### Analyse d'E3 et nouveau plan pour LoRA (D052)
 
 - E3 (lr 1e-3) s'est arrêté à 1,76 époque, avec un WER du sous-ensemble très instable (0,638 → 0,762
@@ -340,7 +417,9 @@ réévaluation finale 1 311 s et 1 315 s ; test 692 s chacun ; commande complèt
 | **E1 v2** | 71,8 M (98,9 %) | **0,481** | **0,619** | **0,794** | 4 740 s (4 600 pas) | 0,69 | 3,09 Go |
 | E3 | 2,16 M (2,89 %) | 0,517 | 0,660 | 0,799 | 4 113 s (2 800 pas) | 1,03 | 2,46 Go |
 | **E3b** (lr 5e-4) | 2,16 M (2,89 %) | **0,420** | **0,597** | 0,792 | 10 579 s (7 400 pas) | 1,00 | 2,46 Go |
-| E3c (lr 2e-4) | 2,16 M (2,89 %) | 0,458 | 0,620 | **0,771** | 7 950 s (5 600 pas) | 0,99 | 2,46 Go |
+| E3c (lr 2e-4) | 2,16 M (2,89 %) | 0,458 | 0,620 | 0,771 | 7 950 s (5 600 pas) | 0,99 | 2,46 Go |
+| E2 (full FT + aug.) | 71,8 M (98,9 %) | 0,511 | 0,710 | **0,735** | 4 048 s (4 000 pas) | 0,70 | 3,09 Go |
+| E4 (LoRA + aug.) | 2,16 M (2,89 %) | 0,497 | 0,660 | 0,749 | 3 881 s (2 800 pas) | 0,96 | 2,46 Go |
 
 ## 6. Analyses
 
@@ -467,6 +546,9 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 - Défauts de données gardés (D019) ; niveaux très différents selon les locuteurs (D043, D044).
 - PIER : convention pour les insertions ; mots empruntés écrits en arabe comptés comme arabes (D040).
 - Une seule graine par expérience (coût GPU, D040).
+- Arrêt anticipé sur le WER du sous-ensemble de 600 : E3 et E4 se sont arrêtés à 1,76 époque alors que
+  la perte baissait encore ; la comparaison E4 / E3b mélange l'effet de l'augmentation et celui de
+  l'arrêt anticipé (même règle pour toutes les expériences, D047, D052).
 - La normalisation du leaderboard vient d'un dépôt sans licence déclarée (D042).
 - Comparaison LoRA / full fine-tuning : 3 lr testés pour LoRA (1e-3, 5e-4, 2e-4 ; choix sur la validation,
   D052) contre un seul pour le full fine-tuning (1e-5, D004). La comparaison avantage donc un peu LoRA
