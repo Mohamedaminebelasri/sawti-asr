@@ -508,3 +508,15 @@ def test_e2_compteurs_d_augmentation_dans_le_resume(petit_projet):
     assert st["extraits"] >= 4 and st["vitesse_ou_pitch"] == st["extraits"]   # 2 pas x lots de 2
     assert 0 <= st["vitesse_pitch_depasse_1"] <= st["vitesse_ou_pitch"]
     assert json.loads((out / TRIAL_FILE).read_text(encoding="utf-8"))["augment_stats"] == st
+
+
+def test_e4b_seul_le_lr_change():
+    """E4b = E4 avec lr 2e-4 (D054) : seuls le lr et les champs qui nomment l'expérience diffèrent."""
+    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
+    e4 = load_config(*base, "configs/experiments/e4_lora_aug.yaml")
+    e4b = load_config(*base, "configs/experiments/e4b_lora_aug_lr2e-4.yaml")
+    assert float(e4b["train"]["learning_rate"]) == 2e-4 and float(e4["train"]["learning_rate"]) == 5e-4
+    assert e4b["experiment_id"] == "E4b" and e4b["registry"]["name"] == "sawti-whisper-base-e4b"
+    assert e4b["augment"]["enabled"] and e4b["train"]["output_dir"] == "checkpoints/e4b"
+    cles = ["experiment_id", "description", "train.learning_rate", "train.output_dir", "registry.name"]
+    assert _sans(e4b, *cles) == _sans(e4, *cles)
