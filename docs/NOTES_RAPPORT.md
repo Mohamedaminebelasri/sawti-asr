@@ -468,6 +468,9 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 - PIER : convention pour les insertions ; mots empruntés écrits en arabe comptés comme arabes (D040).
 - Une seule graine par expérience (coût GPU, D040).
 - La normalisation du leaderboard vient d'un dépôt sans licence déclarée (D042).
+- Comparaison LoRA / full fine-tuning : 3 lr testés pour LoRA (1e-3, 5e-4, 2e-4 ; choix sur la validation,
+  D052) contre un seul pour le full fine-tuning (1e-5, D004). La comparaison avantage donc un peu LoRA
+  (E3b, E4) face à E1 v2 et E2.
 
 ## 11. Perspectives
 
