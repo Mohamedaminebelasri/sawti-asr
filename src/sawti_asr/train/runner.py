@@ -34,9 +34,10 @@ from ..evaluate.metrics import compute_metrics
 from ..evaluate.runner import evaluate_sets, load_test_sets, load_validation_sets
 from ..tracking.mlflow_utils import count_parameters, gpu_peak_memory_gb, reset_gpu_peak_memory
 from ..tracking.tracker import Tracker, make_mlflow_callback
-from .checkpoints import best_checkpoints, last_checkpoint, make_keep_best_callback
+from .checkpoints import candidates, last_checkpoint, make_keep_best_callback, select
 from .data import SpeechCollator, make_transform, read_augment_stats
 from .model import load_checkpoint, load_for_training
+from .stopping import stopping_callbacks
 
 log = logging.getLogger(__name__)
 
@@ -174,7 +175,7 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
     """Entraîne, choisit le checkpoint, l'enregistre et l'évalue sur les tests. Renvoie un résumé."""
     import torch
     from datasets import load_from_disk
-    from transformers import EarlyStoppingCallback, Seq2SeqTrainer
+    from transformers import Seq2SeqTrainer
 
     tc = cfg["train"]
     exp = cfg["experiment_id"]
@@ -233,13 +234,14 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
         # ------------------------------------------------------------ entraînement
         timing = make_timing_callback(tracker)
         extra = [make_stop_callback(int(stop_after))] if stop_after else []
+        keep = tc.get("keep_best_checkpoints")
         trainer = Seq2SeqTrainer(
             model=model, args=training_arguments(cfg, out, cuda),
             train_dataset=train_ds, eval_dataset=eval_ds,
             data_collator=SpeechCollator(processor, model.config.decoder_start_token_id),
             compute_metrics=make_compute_metrics(processor.tokenizer, list(val_eval["text"]), cfg["text"]),
-            callbacks=[EarlyStoppingCallback(early_stopping_patience=int(tc["early_stopping_patience"])),
-                       make_keep_best_callback(int(tc["keep_best_checkpoints"])),
+            callbacks=[*stopping_callbacks(tc),
+                       *([make_keep_best_callback(int(keep))] if keep else []),  # vide : tout garder (E5)
                        make_mlflow_callback(tracker), timing, *extra],
         )
         last = last_checkpoint(out) if resume else None
@@ -264,7 +266,7 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
             log.warning("Arrêt volontaire au pas %d (coupure simulée) : relancer pour reprendre.", final_step)
             return {"experiment_id": exp, "run_id": tracker.run_id, "stopped_at": final_step,
                     "resumed_from": str(last) if last else None, "timing": times, "cost": cost}
-        top = best_checkpoints(out, history, int(tc["keep_best_checkpoints"]))
+        top = candidates(out, history, keep)
         if not top:
             raise RuntimeError(f"Aucun checkpoint évalué dans {out} : rien à choisir.")
         del trainer, model
@@ -291,17 +293,32 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
                 tracker.log_metrics({"validation_noisy_mean/wer": row["validation_noisy_mean_wer"]}, step)
             table.append(row)
             del m
-        best = min(table, key=lambda r: (r["validation_wer"], r["val_train_wer"], r["step"]))
-        sel_path = out / best["checkpoint"]
+        rule = cfg.get("selection")
+        best = select(table, rule)
         import pandas as pd
 
         sel_file = res_dir / "checkpoints_validation.csv"
         pd.DataFrame(table).to_csv(sel_file, index=False)
         tracker.log_artifact(str(sel_file))
+        if best is None:  # E5 : aucun checkpoint ne respecte la condition sur le propre (D055)
+            log.warning("Aucun checkpoint avec un WER propre <= %s : %s est gardé ; ni registre ni test.",
+                        rule["max_clean_wer"], rule["fallback"])
+            tracker.set_tags({"checkpoint_retenu": f"aucun ({rule['fallback']} gardé)"})
+            tracker.log_metrics({"cost/train_seconds": cost["train_seconds"],
+                                 "cost/val_final_seconds": t_val,
+                                 "cost/gpu_peak_gb": max(cost["gpu_peak_gb"], gpu_peak_memory_gb())})
+            summary = {"experiment_id": exp, "run_id": tracker.run_id, "final_step": final_step,
+                       "resumed_from": str(last) if last else None, "checkpoint": None,
+                       "garde": rule["fallback"], "selection": None, "candidats": table, "cost": cost,
+                       "augment_stats": aug_stats}
+            _write_json(out / (TRIAL_FILE if trial else DONE_FILE), summary)
+            return summary
+        sel_path = out / best["checkpoint"]
         tracker.set_tags({"checkpoint_retenu": best["checkpoint"]})
         tracker.log_metrics({"selection/step": best["step"],
                              **{f"selection/{k}": v for k, v in best.items() if k.endswith("_wer")}})
-        log.info("Checkpoint retenu (meilleur WER sur la validation propre complète) : %s", best)
+        log.info("Checkpoint retenu (%s) : %s", "meilleur WER bruité sous condition, D055" if rule else
+                 "meilleur WER sur la validation propre complète", best)
 
         if trial:  # essai : ni Model Registry, ni test, ni termine.json
             cost["gpu_peak_gb"] = max(cost["gpu_peak_gb"], gpu_peak_memory_gb())
