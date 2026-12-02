@@ -223,3 +223,55 @@ def test_compteurs_ecrits_et_additionnes(tmp_path, monkeypatch):
     assert len(list(tmp_path.glob("*.json"))) == 2 and not list(tmp_path.glob("*.tmp"))
     assert read_augment_stats(tmp_path) == {"extraits": 4, "vitesse_ou_pitch": 4, "vitesse_pitch_depasse_1": 2}
     assert read_augment_stats(tmp_path / "absent") == {}
+
+
+# ------------------------------------------------------------------ augmentation douce (D055)
+def _douce():
+    return load_config("configs/base.yaml", "configs/data.yaml", "configs/augment_douce.yaml")
+
+
+def test_augmentation_douce_une_seule_transformation():
+    cfg = _douce()
+    aug = build_augmenter(cfg, "train", noises=_noises())
+    x, n = _speech(0.5), 3000
+    compte = {"speed_rate": 0, "gain_db": 0, "snr_db": 0}
+    snr = []
+    for _ in range(n):
+        y = aug.augment_audio(x)
+        faits = [k for k in compte if k in aug.last]
+        assert len(faits) <= 1 and "pitch_semitones" not in aug.last      # au plus une, jamais de pitch
+        assert np.abs(y).max() <= 1.0 + 1e-6
+        for k in faits:
+            compte[k] += 1
+        if not faits:
+            np.testing.assert_array_equal(y, x)
+        if "snr_db" in aug.last:
+            snr.append(aug.last["snr_db"])
+            assert esc50_fold(aug.last["noise_file"]) in (1, 2, 3, 4)
+        if "gain_db" in aug.last:
+            assert -6 <= aug.last["gain_db"] <= 6
+        if "speed_rate" in aug.last:
+            assert 0.9 <= aug.last["speed_rate"] <= 1.1
+    assert sum(compte.values()) / n == pytest.approx(0.3, abs=0.03)       # probabilité totale
+    for v in compte.values():
+        assert v / n == pytest.approx(0.1, abs=0.02)                       # parts égales
+    snr = np.array(snr)
+    assert np.all((snr == 0) | ((snr >= 5) & (snr <= 20)))
+    assert np.mean(snr == 0) == pytest.approx(0.1, abs=0.06)
+
+
+def test_augmentation_douce_spec_augment_reduit_et_train_seul():
+    cfg = _douce()
+    aug = build_augmenter(cfg, "train", noises=_noises())
+    for _ in range(20):
+        aug.augment_audio(_speech(0.5))
+        aug.spec_augment(np.ones((80, 3000), np.float32), 50)
+        types = [m[0] for m in aug.last["spec_masks"]]
+        assert types == ["f", "t"] and aug.last["spec_masks"][0][2] <= 15
+    for split in ("validation", "test"):
+        a = build_augmenter(cfg, split, noises=_noises())
+        x = _speech(0.5)
+        assert not a.enabled and a.augment_audio(x) is x
+    assert cfg["augment"]["noise"]["folds"] == [1, 2, 3, 4] and cfg["noise"]["test_fold"] == 5
+    with pytest.raises(ValueError):                                        # ESC-50 obligatoire
+        Augmenter(cfg["augment"], noises=[])
