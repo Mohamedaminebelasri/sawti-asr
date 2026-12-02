@@ -1,0 +1,69 @@
+# E5 — phase 2 : repart des poids LoRA d'E3b avec l'augmentation douce (D055).
+# Chargé par scripts/train.py après base.yaml, data.yaml et augment_douce.yaml.
+experiment_id: E5
+description: Phase 2, LoRA d'E3b continué 2 époques avec l'augmentation douce, lr 1e-4
+
+model:
+  name: openai/whisper-base
+  language: ar                  # langue forcée (D007)
+  task: transcribe
+
+augment_config: configs/augment_douce.yaml  # remplace configs/augment.yaml (D055)
+augment:
+  enabled: true
+
+lora:                           # D051 (remplace le choix des couches de D035 pour E3)
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  # Toutes les couches linéaires de l'attention et du MLP, encodeur ET décodeur
+  # (dans le décodeur, q/k/v/out_proj couvrent l'auto-attention et l'attention croisée).
+  target_modules: [q_proj, k_proj, v_proj, out_proj, fc1, fc2]
+
+train:
+  output_dir: checkpoints/e5    # sur Kaggle : --output-dir /kaggle/working/... (gardé entre sessions)
+  # Poids LoRA de départ = checkpoint retenu d'E3b, celui du registre sawti-whisper-base-e3b v1
+  # (le registre contient le modèle FUSIONNÉ ; l'adaptateur vient de la sortie du notebook
+  # sawti-run-e3b, montée par Kaggle). Identité vérifiée avant l'entraînement.
+  init_adapter:
+    experiment: E3b
+    run_id: 28b753dedbe24748a1b09d64a4973707
+    registry_version: "1"
+    checkpoint: checkpoint-6600
+    sha256: ab465420e7822465dae1014ef3b2b88025553664f422db2d4684dcfc38ea6574
+    search: [/kaggle/input]
+  learning_rate: 1.0e-4
+  per_device_train_batch_size: 16
+  gradient_accumulation_steps: 1  # batch effectif 16 (D004)
+  warmup_steps: 160             # 5 % de 3 186 pas (2 époques de 1 593)
+  num_train_epochs: 2           # durée fixe, sans arrêt anticipé
+  max_steps: null               # null = num_train_epochs ; un nombre pour un essai court
+  max_train_samples: null       # null = tout le train
+  fp16: true                    # ignoré sans GPU
+  gradient_checkpointing: true  # avec LoRA : enable_input_require_grads (train/model.py)
+  eval_steps: 400               # évaluation (suivi seulement) ET checkpoint tous les 400 pas
+  save_steps: 400
+  logging_steps: 25
+  early_stopping_patience: null # pas d'arrêt anticipé
+  keep_best_checkpoints: null   # tous gardés et tous réévalués
+  dataloader_num_workers: 2
+  max_label_length: 448         # limite du décodeur de Whisper (jetons)
+
+eval:                           # mêmes réglages qu'E0 et E1 pour les jeux de test
+  batch_size: 16
+  max_new_tokens: 225
+  max_samples: null
+  test_sets:
+    - test_clean_doda
+    - test_moulsot
+    - test_cs_moulsot
+    - test_casablanca_all
+  include_noisy: true
+
+selection:                      # sur la validation complète, jamais le test (D025)
+  max_clean_wer: 0.529          # WER propre d'E3b (0,524) + 0,5 point
+  fallback: E3b                 # gardé si aucun checkpoint ne respecte la condition
+
+registry:
+  enabled: true                 # meilleur modèle -> Model Registry MLflow
+  name: sawti-whisper-base-e5
