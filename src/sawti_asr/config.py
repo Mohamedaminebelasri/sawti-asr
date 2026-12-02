@@ -29,6 +29,20 @@ def load_config(*paths: str | Path) -> dict[str, Any]:
     return cfg
 
 
+BASE_CONFIGS = ("configs/base.yaml", "configs/data.yaml")
+DEFAULT_AUGMENT = "configs/augment.yaml"
+
+
+def load_experiment(exp: str | Path) -> dict[str, Any]:
+    """Config complète d'une expérience : base + data + augmentation + expérience.
+
+    L'expérience peut choisir un autre fichier d'augmentation par `augment_config` (D055) ;
+    il REMPLACE configs/augment.yaml (pas de fusion des deux).
+    """
+    aug = load_config(exp).get("augment_config") or DEFAULT_AUGMENT
+    return load_config(*BASE_CONFIGS, aug, exp)
+
+
 def set_seed(seed: int) -> None:
     random.seed(seed)
     np.random.seed(seed)
