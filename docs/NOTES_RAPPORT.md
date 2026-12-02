@@ -100,6 +100,16 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
   vitesse), alors que SpecAugment l'améliore un peu (6,37 %). Notre cadre est plus doux (p = 0,3 à 0,5,
   vitesse ×0,9 à ×1,1, vrais bruits) : à vérifier sur le test propre d'E2 et d'E4.
 
+### Augmentation douce (E4c, E5, D055)
+
+La recette d'E2 et E4 modifie environ 88 % des extraits (1 − 0,7 × 0,7 × 0,5 × 0,5, sans SpecAugment).
+L'augmentation douce tire au plus une transformation par extrait, avec une probabilité totale de 0,3 :
+bruit ESC-50 plis 1–4 (SNR 5–20 dB, 0 dB dans 10 % des cas bruités), vitesse ×0,9–1,1 ou gain ±6 dB, à
+parts égales ; pas de pitch ; SpecAugment réduit (1 masque F = 15, 1 masque de temps). Balam et al. 2020 :
+à p = 0,3, WER propre 3,86 → 4,03 % ; p = 0,1 à 0,2 dans leurs modèles finaux : une faible probabilité
+limite la perte sur le propre, sans l'annuler. Ils partent d'un modèle entraîné sur du propre puis le
+fine-tunent avec bruit : c'est le schéma d'E5.
+
 ## 4. Méthode (E0–E5)
 
 | Expérience | Description | Statut |
@@ -111,7 +121,8 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 | E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | faits (sawti-run-e3b et -e3c v1, 30/11/2026 23 h 55) ; **lr 5e-4 retenu** sur la validation |
 | E4 | LoRA + augmentation, r = 16, lr 5e-4 (meilleur des E3, D052) ; seule l'augmentation diffère d'E3b (bonus r = 8 et 32) | fait (sawti-run-e4 v1, 01/12/2026) |
 | E4b | comme E4, lr 2e-4 (D054) : E4 s'était arrêté à 1,76 époque avec un WER instable | fait (sawti-run-e4b v5, 01/12/2026) ; E4 retenu sur la validation |
-| E5 | dosage du bruit | bonus |
+| E4c | E3b + augmentation douce, arrêt sur le WER lissé (D055) | lancement le 02/12/2026 |
+| E5 | phase 2 : poids LoRA d'E3b continués 2 époques avec l'augmentation douce, lr 1e-4 (D055, remplace le dosage du bruit) | lancement le 02/12/2026 |
 
 Ordre : E1 → E3 → E4 → E2, une par nuit, lancées vers 18 h (D005, D038).
 
@@ -589,6 +600,9 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 - Défauts de données gardés (D019) ; niveaux très différents selon les locuteurs (D043, D044).
 - PIER : convention pour les insertions ; mots empruntés écrits en arabe comptés comme arabes (D040).
 - Une seule graine par expérience (coût GPU, D040).
+- E4c : règle d'arrêt différente de celle d'E3b (pas d'arrêt avant 3 époques, WER lissé, D055) : l'écart
+  E4c / E3b mélange l'augmentation douce et la règle d'arrêt. E5 compare environ 8 checkpoints sur la
+  même validation (biais de sélection) et a reçu plus de pas d'entraînement qu'E3b.
 - Arrêt anticipé sur le WER du sous-ensemble de 600 : E3 et E4 se sont arrêtés à 1,76 époque alors que
   la perte baissait encore ; la comparaison E4 / E3b mélange l'effet de l'augmentation et celui de
   l'arrêt anticipé (même règle pour toutes les expériences, D047, D052). E4b (lr 2e-4) s'est arrêté
@@ -630,7 +644,8 @@ Confiance et Human-in-the-Loop :
 - Identifying and Calibrating Overconfidence in Noisy Speech Recognition (Huo et al.) : https://arxiv.org/abs/2509.07195
 - From Text Metrics to Model Internals: A Study of Whisper ASR Hallucination Detection (Jasiński et al.) : https://arxiv.org/abs/2606.23060
 
-Augmentation (D020, D053) :
+Augmentation (D020, D053, D055) :
+- Improving Noise Robustness of an End-to-End Neural Model for Automatic Speech Recognition (Balam et al. 2020, QuartzNet) : https://arxiv.org/abs/2010.12715 (tableau 3 : probabilité d'augmentation et WER propre)
 - A Comparison of Speech Data Augmentation Methods Using S3PRL Toolkit (Huh et al. 2023) : https://arxiv.org/abs/2303.00510 (tableau 2 : test d'origine plus mauvais après vitesse ou bruit, meilleur après SpecAugment)
 - Ko et al. 2015, perturbation de vitesse (×0,9 / 1,0 / 1,1).
 - Park et al. 2019, SpecAugment (politique LD).
