@@ -26,6 +26,13 @@ log = logging.getLogger(__name__)
 HOP_LENGTH = 160  # Whisper : 1 trame log-Mel toutes les 10 ms à 16 kHz
 
 
+def uses_noise(aug_cfg: dict) -> bool:
+    """Vrai si la config peut ajouter du bruit (donc s'il faut charger ESC-50)."""
+    if aug_cfg.get("mode") == "one_of":
+        return "noise" in (aug_cfg.get("one_of") or {}).get("choices", [])
+    return float((aug_cfg.get("noise") or {}).get("prob", 0.0)) > 0
+
+
 class Augmenter:
     """Augmentation du train. Avec enabled=False (ou hors train), ne modifie rien."""
 
@@ -37,6 +44,9 @@ class Augmenter:
         self.max_len = int(max_duration_s * sr)
         self.rng = np.random.default_rng(seed)
         self.last: dict = {}
+        # Mode « one_of » (D055) : au plus une transformation audio par extrait.
+        self.one_of = self.cfg.get("one_of") if self.cfg.get("mode") == "one_of" else None
+        self._chosen: str | None = None
         # Compteurs depuis la création (ou la copie dans un processus de lecture) : extraits
         # augmentés, extraits touchés par la vitesse ou le pitch, et parmi eux ceux dont le pic
         # dépassait 1 avant correction (D053). Écrits sur disque par train/data.py.
@@ -46,14 +56,23 @@ class Augmenter:
         bad = [c.filename for c in self.noises if esc50_fold(c.filename) == test_fold]
         if bad:  # garde-fou : le fold de test ne doit JAMAIS servir à l'entraînement
             raise ValueError(f"Bruits du fold de test {test_fold} interdits au train : {bad[:3]}")
-        if self.enabled and self._prob("noise") > 0 and not self.noises:
+        if self.enabled and uses_noise(self.cfg) and not self.noises:
             raise ValueError("augment.noise.prob > 0 mais aucun bruit d'entraînement chargé")
 
     # ---------- signal audio ----------
     def _prob(self, name: str) -> float:
         return float((self.cfg.get(name) or {}).get("prob", 0.0))
 
+    def _choose(self) -> None:
+        """Mode one_of : tire la seule transformation de cet extrait (ou aucune)."""
+        self._chosen = None
+        if self.one_of and self.rng.random() < float(self.one_of["prob"]):
+            choices = list(self.one_of["choices"])
+            self._chosen = choices[int(self.rng.integers(len(choices)))]
+
     def _draw(self, name: str) -> bool:
+        if self.one_of:
+            return name == self._chosen
         p = self._prob(name)
         return p > 0 and self.rng.random() < p
 
@@ -66,6 +85,7 @@ class Augmenter:
         if not self.enabled:
             return audio
         self.stats["extraits"] += 1
+        self._choose()
         import audiomentations as A
 
         y = np.asarray(audio, dtype=np.float32)
@@ -110,7 +130,11 @@ class Augmenter:
         # et le bruit lui-même n'est ni accéléré ni transposé.
         if self._draw("noise"):
             lo, hi = self.cfg["noise"]["snr_db"]
-            snr = float(self.rng.uniform(lo, hi))
+            zero = float(self.cfg["noise"].get("zero_db_prob", 0.0))
+            if zero > 0 and self.rng.random() < zero:
+                snr = 0.0
+            else:
+                snr = float(self.rng.uniform(lo, hi))
             # mix_at_snr refuse les morceaux de bruit silencieux (ValueError) : on essaie
             # alors un autre clip, et on ne bloque jamais l'entraînement pour un bruit.
             for _ in range(3):
@@ -173,7 +197,7 @@ def build_augmenter(cfg: dict, split: str, noises: list[NoiseClip] | None = None
     test_fold = int(nc.get("test_fold", 5))
     if split != "train":
         aug_cfg["enabled"] = False
-    if aug_cfg.get("enabled") and noises is None and float((aug_cfg.get("noise") or {}).get("prob", 0)) > 0:
+    if aug_cfg.get("enabled") and noises is None and uses_noise(aug_cfg):
         folds = [int(f) for f in aug_cfg["noise"]["folds"]]
         if test_fold in folds:
             raise ValueError(f"augment.noise.folds contient le fold de test {test_fold}")
