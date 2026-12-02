@@ -121,8 +121,8 @@ fine-tunent avec bruit : c'est le schéma d'E5.
 | E3b, E3c | comme E3, lr 5e-4 et 2e-4 (D052) | faits (sawti-run-e3b et -e3c v1, 30/11/2026 23 h 55) ; **lr 5e-4 retenu** sur la validation |
 | E4 | LoRA + augmentation, r = 16, lr 5e-4 (meilleur des E3, D052) ; seule l'augmentation diffère d'E3b (bonus r = 8 et 32) | fait (sawti-run-e4 v1, 01/12/2026) |
 | E4b | comme E4, lr 2e-4 (D054) : E4 s'était arrêté à 1,76 époque avec un WER instable | fait (sawti-run-e4b v5, 01/12/2026) ; E4 retenu sur la validation |
-| E4c | E3b + augmentation douce, arrêt sur le WER lissé (D055) | lancement le 02/12/2026 |
-| E5 | phase 2 : poids LoRA d'E3b continués 2 époques avec l'augmentation douce, lr 1e-4 (D055, remplace le dosage du bruit) | lancement le 02/12/2026 |
+| E4c | E3b + augmentation douce, arrêt sur le WER lissé (D055) | fait (sawti-run-e4c v2, 02/12/2026) ; **modèle « production » (D025)** |
+| E5 | phase 2 : poids LoRA d'E3b continués 2 époques avec l'augmentation douce, lr 1e-4 (D055, remplace le dosage du bruit) | fait (sawti-run-e5 v3, 02/12/2026) |
 
 Ordre : E1 → E3 → E4 → E2, une par nuit, lancées vers 18 h (D005, D038).
 
@@ -431,6 +431,77 @@ vitesse et pitch : 2 161 sur 14 667 (14,7 %), sur 28 877 extraits augmentés.
 Coûts : 2 162 688 paramètres entraînés (2,89 %), 0,95 s par pas de calcul, entraînement 2 649 s,
 réévaluation finale 1 337 s, test 676 s, commande 5 488 s (1 h 31), pic GPU 2,46 Go.
 
+### E4c (LoRA + augmentation douce, arrêt lissé) (D055)
+
+Lancé le 02/12/2026 à 12 h 10 (commit d07fdf5) ; version 1 en file, annulée (13 h 32) puis relancée ; version 2
+RUNNING à 13 h 33, finie à 17 h 37. Vitesse réelle 1,04 s par pas (seuil 2,0 s) : OK.
+Lien : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/e5e2718b4669467b8b6570b2138250a2 (Model Registry `sawti-whisper-base-e4c` version 1)
+
+Évaluation pendant l'entraînement (WER du sous-ensemble de 600, tous les 200 pas) : 0,957 (200), 0,692 (800),
+0,606 (1600), 0,586 (2800), 0,553 (3600), 0,544 (4400), 0,534 (4800), 0,528 (5800), 0,519 (6200), 0,518 (6600),
+0,514 (7200), **0,512 (7400)**, 0,531 (7600), 0,520 (7800) ; perte 1,045 → 0,525, encore en baisse à la fin.
+Pas d'arrêt anticipé : 5 époques entières (7 965 pas) ; aucune évaluation au-delà de 7800. D'après cet historique, la règle
+classique (patience 4) aurait arrêté au pas 2600 (meilleur 0,601 au pas 1800, puis 0,612 / 0,676 / 0,624 / 0,629).
+Choix du checkpoint (validation propre / bruitée complètes) : **7400 → 0,504 / 0,690 (retenu)** ;
+7200 → 0,511 / 0,695 ; 6600 → 0,510 / 0,699.
+
+| Jeu | E4c WER [IC] | E4c CER [IC] | Gain sur E3b [IC] | Gain sur E4 [IC] | Gain sur E2 [IC] | Gain sur E5 [IC] |
+|---|---|---|---|---|---|---|
+| Propre | 0,390 [0,375–0,404] | 0,139 [0,132–0,147] | +7,3 % [+4,6 ; +10,2] | +21,7 % [+19,3 ; +24,0] | +23,7 % [+21,4 ; +26,1] | +6,3 % [+1,4 ; +12,4] |
+| Spontané | 0,544 [0,533–0,556] | 0,209 [0,202–0,218] | +3,7 % [+1,5 ; +5,7] | +18,4 % [+16,0 ; +21,0] | +17,8 % [+15,5 ; +20,2] | +2,1 % [−0,1 ; +4,2] |
+| CS | 0,564 [0,543–0,585] | 0,244 [0,232–0,259] | +5,4 % [+0,1 ; +12,7] | +14,5 % [+9,9 ; +20,7] | +20,5 % [+12,7 ; +30,7] | +3,4 % [−0,6 ; +8,8] |
+| Externe | 0,705 [0,690–0,723] | 0,299 [0,287–0,316] | +1,5 % [−1,0 ; +3,6] | +9,1 % [+6,1 ; +12,2] | +8,1 % [+5,7 ; +10,3] | −0,5 % [−3,3 ; +1,7] |
+| Bruité 20 dB | 0,436 [0,411–0,470] | 0,163 [0,147–0,186] | +9,0 % [+6,5 ; +11,4] | +15,6 % [+9,7 ; +19,8] | +17,9 % [+12,2 ; +22,0] | +1,3 % [−5,4 ; +5,9] |
+| Bruité 10 dB | 0,497 [0,481–0,513] | 0,199 [0,190–0,208] | +10,3 % [+8,3 ; +12,5] | +13,8 % [+11,6 ; +15,8] | +16,8 % [+14,7 ; +18,8] | +8,3 % [+4,5 ; +13,5] |
+| Bruité 5 dB | 0,574 [0,555–0,595] | 0,257 [0,244–0,273] | +9,7 % [+7,0 ; +12,1] | +9,1 % [+6,4 ; +11,5] | +12,7 % [+10,2 ; +14,9] | +4,0 % [+1,5 ; +6,2] |
+| Bruité 0 dB | 0,680 [0,659–0,707] | 0,346 [0,327–0,369] | +14,1 % [+7,9 ; +20,1] | +9,2 % [+3,6 ; +14,8] | +7,5 % [+3,9 ; +10,1] | +4,3 % [−0,2 ; +8,5] |
+
+Gain sur E0 : de 51,7 % (externe) à 71,5 % (20 dB). Gain sur E1 v2 : de 4,8 % (externe) à 19,3 % (10 dB).
+Lecture : sur E3b, le gain est significatif sur 7 jeux sur 8 (CS à la limite, [+0,1 ; +12,7]) ; sur l'externe, l'intervalle contient 0.
+E4c / E5 : meilleur (significatif) sur propre, 10 et 5 dB ; pas de différence démontrée ailleurs. L'écart E4c / E3b mélange
+augmentation et règle d'arrêt (E3b, patience 4, s'est arrêté à 4,65 époques).
+
+Analyses : boucles 0 / 3 / 0 / 5 / 1 / 1 / 0 / 2 ; extraits avec du latin (CS / spontané / externe / propre) 85 / 193 / 77 / 5 ;
+WER leaderboard 0,389 / 0,541 / 0,563 / 0,686 / 0,436 / 0,497 / 0,574 / 0,680. Code-switching : PIER 0,885 [0,822–0,939] ;
+erreur aux bascules 0,717 contre 0,537 ailleurs (+0,181 [+0,135 ; +0,224]) ; latin produit correct 68 / 189 = 36,0 %.
+Pics au-dessus de 1 après vitesse : 1 849 / 12 663 (14,6 %), sur 127 425 extraits présentés (5 époques).
+Coûts : 2 162 688 paramètres (2,89 %), 0,99 s par pas de calcul, entraînement 11 918 s, réévaluation finale 1 338 s,
+test 710 s, commande 14 165 s (3 h 56), pic GPU 2,46 Go.
+
+### E5 (phase 2 depuis les poids LoRA d'E3b, augmentation douce) (D055)
+
+Lancé le 02/12/2026 à 12 h 10 ; version 1 (file, annulée 13 h 33) puis version 2 (file, annulée 13 h 50) ; version 3 RUNNING à
+13 h 51, finie à 16 h 20. Vitesse réelle 0,97 s par pas : OK. Poids de départ vérifiés au chargement : checkpoint-6600 d'E3b, 192 tenseurs.
+Lien : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/ce819666021f455bb155e748a64b5712 (Model Registry `sawti-whisper-base-e5` version 1)
+
+Évaluation pendant l'entraînement (WER du sous-ensemble) : 0,535 (400), 0,536 (800), 0,531 (1200), 0,528 (1600), **0,521 (2000)**,
+0,539 (2400), 0,527 (2800). 2 époques fixes (3 186 pas), sans arrêt anticipé. Les 8 checkpoints ont été réévalués (validation
+propre / bruitée) : 400 → 0,530 / 0,746 ; 800 → 0,523 / 0,711 ; 1200 → 0,517 / 0,729 ; 1600 → 0,513 / 0,698 ; 2000 → 0,521 / 0,706 ;
+2400 → 0,533 / 0,698 ; **2800 → 0,518 / 0,698 (retenu : meilleur bruité avec propre ≤ 0,529)** ; 3186 → 0,510 / 0,702.
+Le 2400 dépasse 0,529, le 400 aussi (0,530). Les bruités de 1600, 2400 et 2800 sont presque égaux.
+
+| Jeu | E5 WER [IC] | E5 CER [IC] | Gain sur E3b [IC] | Gain sur E4 [IC] | Gain sur E2 [IC] |
+|---|---|---|---|---|---|
+| Propre | 0,416 [0,392–0,450] | 0,152 [0,137–0,176] | +1,0 % [−5,9 ; +5,5] | +16,4 % [+10,3 ; +20,7] | +18,6 % [+12,6 ; +22,9] |
+| Spontané | 0,556 [0,545–0,567] | 0,215 [0,207–0,223] | +1,5 % [−0,4 ; +3,6] | +16,6 % [+14,0 ; +19,6] | +16,0 % [+13,4 ; +18,6] |
+| CS | 0,584 [0,556–0,620] | 0,257 [0,237–0,283] | +2,1 % [−5,0 ; +10,3] | +11,5 % [+4,7 ; +18,8] | +17,7 % [+8,4 ; +28,9] |
+| Externe | 0,701 [0,690–0,715] | 0,298 [0,287–0,311] | +2,0 % [+0,1 ; +3,7] | +9,5 % [+6,8 ; +12,4] | +8,5 % [+6,5 ; +10,5] |
+| Bruité 20 dB | 0,442 [0,426–0,458] | 0,162 [0,155–0,171] | +7,7 % [+4,0 ; +12,6] | +14,4 % [+11,9 ; +16,8] | +16,8 % [+14,5 ; +19,2] |
+| Bruité 10 dB | 0,542 [0,517–0,576] | 0,236 [0,214–0,265] | +2,3 % [−3,3 ; +5,8] | +6,0 % [−0,2 ; +9,9] | +9,3 % [+3,8 ; +13,1] |
+| Bruité 5 dB | 0,598 [0,582–0,614] | 0,268 [0,258–0,278] | +5,9 % [+4,2 ; +7,8] | +5,3 % [+3,3 ; +7,2] | +9,0 % [+7,0 ; +11,0] |
+| Bruité 0 dB | 0,711 [0,686–0,740] | 0,375 [0,351–0,406] | +10,2 % [+4,3 ; +16,4] | +5,1 % [−0,4 ; +11,2] | +3,3 % [+0,2 ; +6,2] |
+
+Gain sur E0 : de 52,0 % (externe) à 71,1 % (20 dB). Gain sur E1 v2 : de 5,3 % (externe) à 16,9 % (20 dB) (CS non significatif).
+Lecture : sur E3b, gain significatif à 20, 5 et 0 dB et, de justesse, sur l'externe ([+0,1 ; +3,7]) ; pas d'écart démontré sur propre,
+spontané, CS et 10 dB. Limite : biais de sélection (8 candidats) et 3 186 pas de plus qu'E3b.
+
+Analyses : boucles 1 / 1 / 0 / 2 / 0 / 1 / 0 / 5 ; extraits avec du latin (CS / spontané / externe / propre) 83 / 203 / 98 / 4 ;
+WER leaderboard 0,415 / 0,553 / 0,583 / 0,684 / 0,442 / 0,542 / 0,598 / 0,710. Code-switching : PIER 0,867 [0,799–0,930] ;
+erreur aux bascules 0,750 contre 0,554 ailleurs (+0,195 [+0,138 ; +0,246]) ; latin produit correct 72 / 189 = 38,1 %.
+Pics au-dessus de 1 après vitesse : 736 / 5 067 (14,5 %), sur 50 970 extraits présentés (2 époques).
+Coûts : 2 162 688 paramètres (2,89 %), 0,94 s par pas de calcul, entraînement 3 838 s, réévaluation finale 3 313 s (8 checkpoints),
+test 668 s, commande 8 233 s (2 h 17), pic GPU 2,46 Go.
+
 ### Modèle « production » (D025, sur la validation)
 
 | Expérience | Validation propre | Validation bruitée (moyenne) |
@@ -438,13 +509,18 @@ réévaluation finale 1 337 s, test 676 s, commande 5 488 s (1 h 31), pic GPU 2,
 | E1 v2 | 0,567 | 0,766 |
 | E2 | 0,598 | 0,762 |
 | E3 | 0,632 | 0,825 |
-| **E3b** | **0,524** | **0,734** |
+| E3b | 0,524 | 0,734 |
 | E3c | 0,555 | 0,751 |
 | E4 | 0,640 | 0,826 |
 | E4b | 0,709 | 0,828 |
+| E5 | 0,518 | 0,698 |
+| **E4c** | **0,504** | **0,690** |
 
-E3b a le meilleur WER sur la validation bruitée et aussi sur la validation propre : c'est le modèle
-« production » selon D025 (choix fait sur la validation seulement). Revérifié avec E4b (01/12/2026) : inchangé.
+Règle D025 (meilleur WER bruité, ≤ 1 point de perte sur le propre, sur la validation seulement) : **E4c** (0,690 contre 0,698 pour E5 et
+0,734 pour E3b), qui a aussi le meilleur WER propre (0,504). Revérifié le 02/12/2026 : E4c remplace E3b (E3b restait inchangé avec E4b).
+L'écart E4c / E5 sur la validation (0,008) n'a pas d'intervalle de confiance : les prédictions de validation ne sont pas enregistrées.
+Le test n'a pas servi au choix. Limite : E4c a une autre règle d'arrêt qu'E3b, et plusieurs modèles et checkpoints sont comparés sur la
+même validation (biais de sélection).
 
 ### Analyse d'E3 et nouveau plan pour LoRA (D052)
 
@@ -474,6 +550,8 @@ E3b a le meilleur WER sur la validation bruitée et aussi sur la validation prop
 | E2 (full FT + aug.) | 71,8 M (98,9 %) | 0,511 | 0,710 | **0,735** | 4 048 s (4 000 pas) | 0,70 | 3,09 Go |
 | E4 (LoRA + aug.) | 2,16 M (2,89 %) | 0,497 | 0,660 | 0,749 | 3 881 s (2 800 pas) | 0,96 | 2,46 Go |
 | E4b (LoRA lr 2e-4 + aug.) | 2,16 M (2,89 %) | 0,588 | 0,712 | 0,788 | 2 649 s (1 800 pas) | 0,95 | 2,46 Go |
+| **E4c** (LoRA + aug. douce) | 2,16 M (2,89 %) | **0,390** | **0,564** | **0,680** | 11 918 s (7 965 pas) | 0,99 | 2,46 Go |
+| E5 (E3b + phase 2) | 2,16 M (2,89 %) | 0,416 | 0,584 | 0,711 | 3 838 s (3 186 pas, après ceux d'E3b) | 0,94 | 2,46 Go |
 
 ## 6. Analyses
 
