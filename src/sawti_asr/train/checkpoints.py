@@ -62,6 +62,27 @@ def prune(output_dir: str | Path, log_history: list[dict], k: int, protect: list
     return removed
 
 
+def candidates(output_dir: str | Path, log_history: list[dict], k: int | None) -> list[tuple]:
+    """Checkpoints à réévaluer : les k meilleurs, ou TOUS si k est vide (E5, D055), y compris
+    le dernier, qui peut ne pas avoir été évalué pendant l'entraînement (WER = NaN)."""
+    if k:
+        return best_checkpoints(output_dir, log_history, int(k))
+    sc = scores(log_history)
+    return [(s, sc.get(s, float("nan")), p) for s, p in sorted(list_checkpoints(output_dir).items())]
+
+
+def select(table: list[dict], rule: dict | None) -> dict | None:
+    """Checkpoint retenu, sur la validation complète seulement (jamais le test, D025).
+
+    Sans règle : meilleur WER propre (D025). Avec `max_clean_wer` (E5, D055) : meilleur WER
+    bruité moyen parmi ceux dont le WER propre ne dépasse pas ce seuil ; None si aucun.
+    """
+    if not rule:
+        return min(table, key=lambda r: (r["validation_wer"], r["val_train_wer"], r["step"]))
+    ok = [r for r in table if r["validation_wer"] <= float(rule["max_clean_wer"])]
+    return min(ok, key=lambda r: (r["validation_noisy_mean_wer"], r["validation_wer"], r["step"])) if ok else None
+
+
 def make_keep_best_callback(k: int):
     """Callback du Trainer : après chaque sauvegarde, ne garde que les k meilleurs + le dernier.
 
