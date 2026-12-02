@@ -653,6 +653,28 @@ Augmentation (D020, D053, D055) :
 - Pranida et al. 2025 (gains forts à faible SNR).
 - « No Pitch Left Behind » 2023 (pitch et équilibre de genre).
 
+Rapport de recherche du 01/12/2026 : `docs/rapport_recherche_2026-12-01.md` (produit par Claude ; ses
+chiffres viennent de publications, sauf ceux marqués « supposé »). Statut de relecture entre parenthèses.
+
+Dosage, bruit et LoRA (D055) :
+- Fine-tuning Strategies for ASR of Low-Resource Speech with Autism Spectrum Disorder (Park et Lee, Interspeech 2025) : https://www.isca-archive.org/interspeech_2025/park25g_interspeech.html (résumé relu : Whisper-base, LoRA améliore le CER de 10,35 % face au full fine-tuning ; petit corpus coréen)
+- Fine-tuning Whisper for Pashto ASR: strategies and scale (Rahman 2026) : https://arxiv.org/abs/2604.06507 (résumé relu : contre-exemple, LoRA rang 64 nettement moins bon que le full fine-tuning ; augmentation en ligne +7,25 points)
+- LoRA-Whisper: Parameter-Efficient and Extensible Multilingual ASR (Interspeech 2024) : https://www.isca-archive.org/interspeech_2024/song24_interspeech.html (titre vérifié)
+- A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA (Kalajdzievski 2023) : https://arxiv.org/abs/2312.03732 (titre vérifié)
+- Curriculum de SNR (EUSIPCO 2017) : https://www.eurasip.org/Proceedings/Eusipco/Eusipco2017/papers/1570341635.pdf (non relu)
+
+Code-switching et décodage (pistes du rapport) :
+- Adapting Language Balance in Code-Switching Speech (Ugan et al. 2025) : https://arxiv.org/abs/2510.18724 (résumé relu ; chiffres PIER par α non relus)
+- Adapting OpenAI's Whisper for Speech Recognition on Code-Switch Mandarin-English (Yang et al. 2023) : https://arxiv.org/abs/2311.17382 (titre vérifié)
+- Prompting the Hidden Talent of Web-Scale Speech Models (Peng et al. 2023) : https://arxiv.org/abs/2305.11095 (titre vérifié)
+- Improving Code-Switching ASR with Code-Mixing Guided Synthetic Speech (Yeo et al. 2026) : https://arxiv.org/abs/2606.19381 (titre vérifié)
+- Improving Code-Switching Speech Recognition with TTS Data Augmentation (Yeo et al. 2026) : https://arxiv.org/abs/2601.00935 (titre vérifié)
+- Whisper-LM: Improving ASR Models with Language Models for Low-Resource Languages (de Zuazo et al. 2025) : https://arxiv.org/abs/2503.23542 (titre vérifié)
+
+État de l'art Darija (liens du rapport, non relus) :
+- MoulSot (AtlasIA) : https://www.atlasia.ma/blog/moulsot-darija-asr ; réplication : https://huggingface.co/digitalplacema/qwen3-asr-1.7b-darija-moulsot-replica
+- Leaderboard Darija : https://benchmarklist.com/benchmarks/moroccan_darija_asr/ ; Lmaana 2.4 : https://huggingface.co/Lmaana/lmaana-2.4 ; darija-asr : https://github.com/hBouanane/darija-asr
+
 LoRA (D051, D052) :
 - Analyzing and Fine-Tuning Whisper Models for Multilingual Pilot Speech Transcription in the Cockpit (Nareddy et al. 2025) : https://arxiv.org/abs/2506.21990 (tableaux 12 à 15 : lr de LoRA par taille de Whisper)
 - Parameter Efficient Instruction Tuning: An Empirical Study (He et al. 2024) : https://arxiv.org/abs/2411.16775 (section 3.3, Finding 3 : un rang LoRA plus élevé est plus sensible au lr)
