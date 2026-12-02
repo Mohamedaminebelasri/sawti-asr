@@ -520,3 +520,169 @@ def test_e4b_seul_le_lr_change():
     assert e4b["augment"]["enabled"] and e4b["train"]["output_dir"] == "checkpoints/e4b"
     cles = ["experiment_id", "description", "train.learning_rate", "train.output_dir", "registry.name"]
     assert _sans(e4b, *cles) == _sans(e4, *cles)
+
+
+# ------------------------------------------------------------------ E4c et E5 (D055)
+def _exp(nom):
+    from sawti_asr.config import load_experiment
+
+    return load_experiment(f"configs/experiments/{nom}.yaml")
+
+
+def test_e4c_et_e5_seuls_les_champs_prevus_different_d_e3b():
+    nom = ["experiment_id", "description", "augment", "train.output_dir", "registry.name"]
+    for exp, ident, train in [
+        ("e4c_lora_augdouce", "e4c", {"early_stopping_patience", "smoothed_stopping"}),
+        ("e5_phase2", "e5", {"early_stopping_patience", "init_adapter", "learning_rate", "warmup_steps",
+                             "num_train_epochs", "eval_steps", "save_steps", "keep_best_checkpoints"})]:
+        a, b = _exp("e3b_lora_lr5e-4"), _exp(exp)
+        assert b.pop("augment_config") == "configs/augment_douce.yaml"
+        assert b["augment"] == load_config("configs/augment_douce.yaml")["augment"]  # remplacé, pas fusionné
+        assert b["registry"]["name"] == f"sawti-whisper-base-{ident}"
+        sel = b.pop("selection", None)
+        assert (sel is not None) == (ident == "e5")
+        a, b = _sans(a, *nom), _sans(b, *nom)
+        ta, tb = a.pop("train"), b.pop("train")
+        assert {k for k in set(ta) | set(tb) if ta.get(k) != tb.get(k)} == train
+        assert a == b                                                   # tout le reste identique
+    c = _exp("e4c_lora_augdouce")["train"]
+    assert c["smoothed_stopping"] == {"window": 3, "min_epochs": 3, "patience_epochs": 1.5}
+    e = _exp("e5_phase2")
+    assert float(e["train"]["learning_rate"]) == 1e-4 and e["train"]["num_train_epochs"] == 2
+    assert e["train"]["save_steps"] == e["train"]["eval_steps"] == 400
+    assert e["train"]["warmup_steps"] == round(0.05 * 2 * 1593, -1)
+    assert e["selection"] == {"max_clean_wer": 0.529, "fallback": "E3b"}
+
+
+def test_les_anciennes_experiences_gardent_leur_augmentation():
+    for exp in ("e2_fullft_aug", "e4_lora_aug", "e4b_lora_aug_lr2e-4"):
+        assert _exp(exp) == load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml",
+                                        f"configs/experiments/{exp}.yaml")
+
+
+def test_arret_lisse_jamais_avant_trois_epoques():
+    from sawti_asr.train.stopping import should_stop, smoothed_scores
+
+    reg = dict(window=3, min_epochs=3, patience_epochs=1.5)
+    spe = 1593
+    sc = {200 * (i + 1): 0.5 + 0.01 * i for i in range(40)}              # le WER ne fait que remonter
+    stops = [s for s in sc if should_stop({k: v for k, v in sc.items() if k <= s}, spe, **reg)]
+    assert min(stops) == 4800                                             # 1re évaluation après 3 x 1593 = 4779
+    bon = {200 * (i + 1): 0.9 - 0.01 * i for i in range(40)}              # progrès continu : jamais d'arrêt
+    assert not any(should_stop({k: v for k, v in bon.items() if k <= s}, spe, **reg) for s in bon)
+    tard = {s: (0.9 - s / 1e5 if s <= 5000 else 0.99) for s in bon}       # dernier progrès lissé au pas 5000
+    stops = [s for s in tard if should_stop({k: v for k, v in tard.items() if k <= s}, spe, **reg)]
+    assert min(stops) == 7400                                             # 5000 + 1,5 x 1593 = 7389,5
+    assert smoothed_scores({1: 1.0, 2: 2.0, 3: 6.0, 4: 1.0}, 3) == {3: 3.0, 4: 3.0}
+
+
+def test_une_seule_regle_d_arret():
+    from sawti_asr.train.stopping import stopping_callbacks
+
+    assert stopping_callbacks({"early_stopping_patience": None}) == []    # E5
+    assert type(stopping_callbacks({"early_stopping_patience": 4})[0]).__name__ == "EarlyStoppingCallback"
+    sm = {"window": 3, "min_epochs": 3, "patience_epochs": 1.5}
+    assert type(stopping_callbacks({"smoothed_stopping": sm})[0]).__name__ == "SmoothedStopping"
+    with pytest.raises(ValueError):
+        stopping_callbacks({"smoothed_stopping": sm, "early_stopping_patience": 4})
+
+
+def test_choix_e5_meilleur_bruite_sous_condition():
+    from sawti_asr.train.checkpoints import select
+
+    t = [{"step": 400, "validation_wer": 0.520, "validation_noisy_mean_wer": 0.72, "val_train_wer": 0.5},
+         {"step": 800, "validation_wer": 0.529, "validation_noisy_mean_wer": 0.70, "val_train_wer": float("nan")},
+         {"step": 1200, "validation_wer": 0.530, "validation_noisy_mean_wer": 0.60, "val_train_wer": 0.5}]
+    assert select(t, {"max_clean_wer": 0.529})["step"] == 800
+    assert select(t, {"max_clean_wer": 0.51}) is None
+    assert select(t, None)["step"] == 400                                 # règle D025 inchangée
+
+
+def _faux_e3b(racine, cfg, petit=True):
+    """Entraîne un petit LoRA et le range comme la sortie du notebook d'E3b."""
+    import hashlib
+
+    from sawti_asr.train.runner import run_experiment
+
+    lora = {"r": 4, "alpha": 8, "dropout": 0.0, "target_modules": E3_MODULES}
+    out = racine / "entree" / "sawti-run-e3b" / "e3b"
+    c = cfg(learning_rate=1e-2, gradient_checkpointing=True)
+    c["lora"] = lora
+    run_experiment(c, output_dir=out, tracking=False, trial=True)
+    ck = out / "checkpoint-2"
+    (out / "termine.json").write_text(json.dumps({"run_id": "abc", "registry_version": "1",
+                                                  "checkpoint": ck.name}), encoding="utf-8")
+    sha = hashlib.sha256((ck / "adapter_model.safetensors").read_bytes()).hexdigest()
+    return lora, ck, {"experiment": "E3b", "run_id": "abc", "registry_version": "1", "checkpoint": ck.name,
+                      "sha256": sha, "search": [str(racine / "entree")]}
+
+
+def test_e5_charge_les_poids_lora_d_e3b_et_apprend(petit_projet):
+    pytest.importorskip("peft")
+    from peft import get_peft_model_state_dict
+    from safetensors.torch import load_file
+
+    from sawti_asr.train.model import load_for_training
+    from sawti_asr.train.runner import DONE_FILE, run_experiment
+
+    racine, cfg = petit_projet
+    lora, ck, init = _faux_e3b(racine, cfg)
+    c = cfg(init_adapter=init, gradient_checkpointing=True)
+    c["lora"] = lora
+    model, _ = load_for_training(c)
+    poids, fichier = get_peft_model_state_dict(model), load_file(str(ck / "adapter_model.safetensors"))
+    assert set(poids) == set(fichier) and all(torch.equal(poids[k], fichier[k]) for k in fichier)
+    assert any(v.abs().sum() > 0 for k, v in fichier.items() if "lora_B" in k)   # pas un adaptateur neuf
+    ent = [n for n, p in model.named_parameters() if p.requires_grad]
+    assert ent and all("lora_" in n for n in ent)                                # LoRA reste entraînable
+    for cle, faux in (("sha256", "0" * 64), ("run_id", "autre"), ("registry_version", "2")):
+        with pytest.raises(RuntimeError):
+            load_for_training({**c, "train": {**c["train"], "init_adapter": {**init, cle: faux}}})
+    with pytest.raises(FileNotFoundError):
+        load_for_training({**c, "train": {**c["train"], "init_adapter": {**init, "search": [str(racine / "vide")]}}})
+
+    # tous les checkpoints réévalués, y compris le dernier (pas 5, sans évaluation), sans arrêt
+    def e5(max_clean):
+        x = cfg(init_adapter=init, gradient_checkpointing=True, max_steps=5, eval_steps=2, save_steps=2,
+                early_stopping_patience=None, keep_best_checkpoints=None)
+        x["lora"], x["selection"] = lora, {"max_clean_wer": max_clean, "fallback": "E3b"}
+        return x
+
+    s = run_experiment(e5(99.0), output_dir=racine / "e5_ok", tracking=False)
+    import pandas as pd
+
+    tab = pd.read_csv(racine / "results" / "e1" / "checkpoints_validation.csv")
+    assert s["final_step"] == 5 and tab.step.tolist() == [2, 4, 5] and s["checkpoint"].startswith("checkpoint-")
+    s = run_experiment(e5(-1.0), output_dir=racine / "e5_aucun", tracking=False)  # condition impossible
+    assert s["checkpoint"] is None and s["garde"] == "E3b" and "test" not in s
+    assert (racine / "e5_aucun" / DONE_FILE).exists()
+
+
+def test_notebook_e5_monte_la_sortie_d_e3b(tmp_path):
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location("mk", Path("scripts/make_kernel.py"))
+    mk = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mk)
+    d = mk.make_kernel("sawti-run-e5", "configs/experiments/e5_phase2.yaml", dest_root=tmp_path,
+                       kernel_sources=["sawti-run-e3b"])
+    m = json.loads((d / "kernel-metadata.json").read_text(encoding="utf-8"))
+    assert m["kernel_sources"] == [m["id"].split("/")[0] + "/sawti-run-e3b"]
+    d = mk.make_kernel("sawti-run-e4c", "configs/experiments/e4c_lora_augdouce.yaml", dest_root=tmp_path)
+    assert json.loads((d / "kernel-metadata.json").read_text(encoding="utf-8"))["kernel_sources"] == []
+
+
+def test_arret_lisse_dans_un_vrai_trainer(petit_projet):
+    """La règle lissée arrête vraiment le Trainer, mais jamais avant `min_epochs` (D055)."""
+    from sawti_asr.train.runner import run_experiment
+
+    racine, cfg = petit_projet                                            # 8 extraits, lots de 2 : 4 pas par époque
+
+    def pas_final(nom, min_epochs):
+        c = cfg(max_steps=12, eval_steps=1, save_steps=1, early_stopping_patience=None, learning_rate=0.0,
+                smoothed_stopping={"window": 3, "min_epochs": min_epochs, "patience_epochs": 0.5})
+        return run_experiment(c, output_dir=racine / nom, tracking=False, trial=True)["final_step"]
+
+    assert pas_final("lisse_tot", 0) == 5                                 # lr nul : 3 évaluations + 0,5 époque
+    assert pas_final("lisse_min", 2) == 8                                 # pas avant 2 époques
