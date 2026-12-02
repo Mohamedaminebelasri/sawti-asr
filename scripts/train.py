@@ -22,12 +22,10 @@ import argparse  # noqa: E402
 import json  # noqa: E402
 import logging  # noqa: E402
 
-from sawti_asr.config import load_config  # noqa: E402
+from sawti_asr.config import load_experiment  # noqa: E402
 from sawti_asr.train.runner import run_experiment  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-
-BASE = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
 
 
 def main():
@@ -47,7 +45,7 @@ def main():
     ap.add_argument("--no-tracking", action="store_true", help="sans MLflow (essai local)")
     args = ap.parse_args()
 
-    cfg = load_config(*BASE, args.exp)
+    cfg = load_experiment(args.exp)
     if args.max_steps:
         cfg["train"]["max_steps"] = args.max_steps
     if args.max_train_samples:
