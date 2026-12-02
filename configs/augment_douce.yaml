@@ -1,0 +1,29 @@
+# Augmentation « douce » (D055), pour E4c et E5. Remplace configs/augment.yaml (E2, E4, E4b),
+# qui n'est pas modifié : l'expérience la choisit par `augment_config` (scripts/train.py).
+# Train seulement, jamais validation ni test. Dossier ESC-50 et fold de test : data.yaml.
+augment:
+  enabled: true
+  mode: one_of                  # au plus UNE transformation audio par extrait
+
+  one_of:
+    prob: 0.3                   # probabilité qu'un extrait soit transformé
+    choices: [noise, speed, gain]  # parts égales (0,1 chacune) ; pas de pitch
+
+  speed:
+    rate: [0.9, 1.1]
+
+  gain:
+    db: [-6, 6]                 # pic ramené à 1 s'il dépasse (pas d'écrêtage)
+
+  noise:
+    folds: [1, 2, 3, 4]         # JAMAIS le fold de test (noise.test_fold = 5)
+    snr_db: [5, 20]             # SNR tiré uniformément...
+    zero_db_prob: 0.1           # ... sauf 0 dB dans 10 % des cas bruités
+
+  spec_augment:                 # réduit : 1 masque en fréquence, 1 masque en temps
+    enabled: true
+    n_freq_masks: 1
+    freq_mask_param: 15
+    n_time_masks: 1
+    time_mask_param: 50         # largeur inchangée (0,5 s)
+    time_mask_max_frac: 0.1
