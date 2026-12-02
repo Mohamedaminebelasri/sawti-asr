@@ -28,12 +28,15 @@ def commands(exp: str, slug: str) -> list[str]:
             f"ls -la {out} && du -sh {out}/checkpoint-* && ls -R results"]
 
 
-def make_kernel(slug: str, exp: str, source: Path = SOURCE, dest_root: Path = Path("kaggle/output")) -> Path:
+def make_kernel(slug: str, exp: str, source: Path = SOURCE, dest_root: Path = Path("kaggle/output"),
+                kernel_sources: list[str] | None = None) -> Path:
     if not Path(exp).exists():
         raise SystemExit(f"Config introuvable : {exp}")
     meta = json.loads((source / METADATA).read_text(encoding="utf-8"))
     owner = meta["id"].split("/")[0]
     meta.update(id=f"{owner}/{slug}", title=slug, code_file=NOTEBOOK)
+    if kernel_sources:  # sortie d'un autre notebook montée en lecture (E5 : poids LoRA d'E3b, D055)
+        meta["kernel_sources"] = [f"{owner}/{k}" for k in kernel_sources]
     nb = json.loads((source / NOTEBOOK).read_text(encoding="utf-8"))
     cell = next(c for c in nb["cells"] if "COMMANDES = [" in "".join(c["source"]))
     src = "".join(cell["source"])
@@ -53,8 +56,10 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--slug", required=True, help="nom du notebook Kaggle, ex. sawti-run-e3b")
     ap.add_argument("--exp", required=True, help="config de l'expérience")
+    ap.add_argument("--kernel-source", action="append",
+                    help="notebook dont la sortie est montée, ex. sawti-run-e3b (répétable)")
     a = ap.parse_args()
-    dest = make_kernel(a.slug, a.exp)
+    dest = make_kernel(a.slug, a.exp, kernel_sources=a.kernel_source)
     print(f"Notebook prêt (non poussé) : {dest}")
     print("\n".join(commands(a.exp, a.slug)))
 
