@@ -678,8 +678,10 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 - Défauts de données gardés (D019) ; niveaux très différents selon les locuteurs (D043, D044).
 - PIER : convention pour les insertions ; mots empruntés écrits en arabe comptés comme arabes (D040).
 - Une seule graine par expérience (coût GPU, D040).
-- E4c : règle d'arrêt différente de celle d'E3b (pas d'arrêt avant 3 époques, WER lissé, D055) : l'écart
-  E4c / E3b mélange l'augmentation douce et la règle d'arrêt. E5 compare environ 8 checkpoints sur la
+- E4c : règle d'arrêt différente de celle d'E3b (pas d'arrêt avant 3 époques, WER lissé, D055) : le gain
+  d'E4c sur E3b (de +1,5 % sur l'externe à +14,1 % à 0 dB) mélange l'effet de l'augmentation douce et celui
+  de la nouvelle règle d'arrêt (E4c a fait 5 époques complètes ; E3b s'est arrêté à 4,65). Un E3b relancé
+  avec la nouvelle règle d'arrêt (sans augmentation) permettrait de séparer les deux effets (bonus, non lancé). E5 compare environ 8 checkpoints sur la
   même validation (biais de sélection) et a reçu plus de pas d'entraînement qu'E3b.
 - Arrêt anticipé sur le WER du sous-ensemble de 600 : E3 et E4 se sont arrêtés à 1,76 époque alors que
   la perte baissait encore ; la comparaison E4 / E3b mélange l'effet de l'augmentation et celui de
