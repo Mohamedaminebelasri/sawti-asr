@@ -16,10 +16,18 @@ log = logging.getLogger(__name__)
 METRIC_KEYS = ("wer", "wer_ci_low", "wer_ci_high", "cer", "cer_ci_low", "cer_ci_high", "seconds")
 
 
-def transcribe(ds, model, processor, cfg, device, dtype):
-    """Prédictions du modèle sur `ds` (colonne audio), par lots de eval.batch_size."""
+def transcribe(ds, model, processor, cfg, device, dtype, decoding: dict | None = None):
+    """Prédictions du modèle sur `ds` (colonne audio), par lots de eval.batch_size.
+
+    Sans `decoding` : décodage glouton de toutes les expériences (inchangé).
+    Avec `decoding` (D056) : faisceau, anti-répétition et plafond de jetons par lot
+    (evaluate/decoding.py) ; les extraits sont groupés par durée voisine, puis les
+    prédictions sont remises dans l'ordre du jeu.
+    """
     import torch
 
+    if decoding:
+        return _transcribe_decoding(ds, model, processor, cfg, device, dtype, decoding)
     preds, bs = [], cfg["eval"]["batch_size"]
     for i in range(0, len(ds), bs):
         batch = ds[i:i + bs]
@@ -33,6 +41,28 @@ def transcribe(ds, model, processor, cfg, device, dtype):
                 max_new_tokens=cfg["eval"]["max_new_tokens"],
             )
         preds += processor.batch_decode(ids, skip_special_tokens=True)
+    return preds
+
+
+def _transcribe_decoding(ds, model, processor, cfg, device, dtype, decoding: dict):
+    import torch
+
+    from .decoding import durations_of, generate_kwargs
+
+    bs, dur = cfg["eval"]["batch_size"], durations_of(ds)
+    order = sorted(range(len(ds)), key=lambda i: dur[i])  # tri stable : reproductible
+    preds = [None] * len(ds)
+    for s in range(0, len(order), bs):
+        idx = order[s:s + bs]
+        arrays = [a["array"] for a in ds.select(idx)["audio"]]
+        feats = processor.feature_extractor(
+            arrays, sampling_rate=16000, return_tensors="pt"
+        ).input_features.to(device, dtype)
+        with torch.no_grad():
+            ids = model.generate(feats, language=cfg["model"]["language"], task=cfg["model"]["task"],
+                                 **generate_kwargs(decoding, [dur[i] for i in idx]))
+        for i, p in zip(idx, processor.batch_decode(ids, skip_special_tokens=True)):
+            preds[i] = p
     return preds
 
 
@@ -70,10 +100,11 @@ def load_validation_sets(cfg: dict) -> dict:
 
 def evaluate_sets(sets: dict, model, processor, cfg, device, dtype, out_dir=None,
                   file_prefix: str = "", log_metrics=None, log_artifact=None,
-                  with_ci: bool = True, step: int | None = None):
+                  with_ci: bool = True, step: int | None = None, decoding: dict | None = None):
     """Évalue chaque jeu ; renvoie (lignes du tableau, durée totale de transcription).
 
     `log_metrics(dict, step)` et `log_artifact(path, artifact_path)` : MLflow ou None.
+    `decoding` : décodage amélioré (D056) ; None = glouton.
     """
     rows, total = [], 0.0
     if out_dir is not None:
@@ -83,7 +114,7 @@ def evaluate_sets(sets: dict, model, processor, cfg, device, dtype, out_dir=None
         if n:
             ds = ds.select(range(min(n, len(ds))))
         t0 = time.time()
-        preds = transcribe(ds, model, processor, cfg, device, dtype)
+        preds = transcribe(ds, model, processor, cfg, device, dtype, decoding=decoding)
         m = {"seconds": time.time() - t0}  # durée de transcription seule
         total += m["seconds"]
         # WER/CER + IC à 95 % (bootstrap sur les extraits, 1 000 tirages, graine fixe)
