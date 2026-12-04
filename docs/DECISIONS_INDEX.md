@@ -56,3 +56,4 @@
 | D053 | E2 et E4 : configs (lr d'E4 à fixer), graine d'augmentation par époque, court test de l'augmentation réussi, arrêt si plus de 2 fois plus lent | en vigueur |
 | D054 | E4b : LoRA + augmentation, lr 2e-4 (E4 arrêté à 1,76 époque) ; même arrêt ; choix E4/E4b sur la validation | en vigueur |
 | D055 | Augmentation douce (une transformation, p = 0,3) ; E4c : E3b + douce, arrêt sur WER lissé ; E5 : phase 2 depuis les poids LoRA d'E3b | en vigueur |
+| D056 | E4c évalué avec un décodage amélioré (faisceau 5, anti-répétition 4-grammes, plafond 5 jetons/s + 10) ; retenu seulement s'il gagne sur la validation bruitée sans perdre sur la propre ; test seulement s'il est retenu | en vigueur |
