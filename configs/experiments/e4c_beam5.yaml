@@ -1,0 +1,38 @@
+# E4c-beam5 — évaluation d'E4c (modèle « production ») avec un décodage amélioré (D056).
+# Aucun entraînement. Chargé par scripts/eval_decoding.py après base.yaml et data.yaml.
+# Sources : Whisper-LM (arXiv 2503.23542) ; docs/rapport_recherche_2026-12-01.md.
+experiment_id: E4c-beam5
+description: E4c (registre v1) évalué en faisceau de 5, anti-répétition 4-grammes
+
+model:
+  name: openai/whisper-base     # processor (identique à celui des évaluations d'E4c)
+  language: ar                  # langue forcée (D007)
+  task: transcribe
+
+source_model:                   # E4c, D055 : lu dans le Model Registry, jamais modifié
+  registry: sawti-whisper-base-e4c
+  version: "1"
+  run_id: e5e2718b4669467b8b6570b2138250a2
+  checkpoint: checkpoint-7400
+
+reference:                      # E4c glouton, validation complète (termine.json d'E4c, D055)
+  validation_wer: 0.50405731413115
+  validation_noisy_mean_wer: 0.68952408801813
+  tolerance: 0.002              # écart permis au départ sur la validation propre (sinon arrêt)
+
+decoding:                       # une seule configuration testée (D056)
+  num_beams: 5
+  no_repeat_ngram_size: 4       # pas moins : répétitions normales en Darija (« واه واه »)
+  tokens_per_second: 5          # max_new_tokens = 5 × durée (s) + 10, par lot de durées voisines
+  extra_tokens: 10
+
+eval:                           # glouton : mêmes réglages qu'E4c
+  batch_size: 16
+  max_new_tokens: 225
+  max_samples: null
+  test_sets:
+    - test_clean_doda
+    - test_moulsot
+    - test_cs_moulsot
+    - test_casablanca_all
+  include_noisy: true
