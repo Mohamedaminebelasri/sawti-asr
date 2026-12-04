@@ -1,6 +1,8 @@
 """Prépare un notebook Kaggle SÉPARÉ pour une expérience (sans rien pousser).
 
   python scripts/make_kernel.py --slug sawti-run-e3b --exp configs/experiments/e3b_lora_lr5e-4.yaml
+  python scripts/make_kernel.py --slug sawti-eval-beam5 --exp configs/experiments/e4c_beam5.yaml \
+      --script scripts/eval_decoding.py      # évaluation sans entraînement (D056)
 
 Copie de `kaggle/sawti_run.ipynb` et `kaggle/kernel-metadata.json` (même dataset sawti-secrets,
 même GPU T4, mêmes cellules) ; seuls changent l'identifiant du notebook et la cellule COMMANDES
@@ -21,15 +23,18 @@ NOTEBOOK = "sawti_run.ipynb"  # même nom de fichier : attendu par scripts/kaggl
 METADATA = "kernel-metadata.json"
 
 
-def commands(exp: str, slug: str) -> list[str]:
+def commands(exp: str, slug: str, script: str = "scripts/train.py") -> list[str]:
     out = f"/kaggle/working/{slug.rsplit('-', 1)[-1]}"
+    if script.endswith("train.py"):
+        last = f"ls -la {out} && du -sh {out}/checkpoint-* && ls -R results"
+    else:  # évaluation sans entraînement (D056) : pas de checkpoint
+        last = f"ls -la {out} && ls -R results"
     return ["nvidia-smi --query-gpu=name,memory.total --format=csv",
-            f"python scripts/train.py --exp {exp} --output-dir {out}",
-            f"ls -la {out} && du -sh {out}/checkpoint-* && ls -R results"]
+            f"python {script} --exp {exp} --output-dir {out}", last]
 
 
 def make_kernel(slug: str, exp: str, source: Path = SOURCE, dest_root: Path = Path("kaggle/output"),
-                kernel_sources: list[str] | None = None) -> Path:
+                kernel_sources: list[str] | None = None, script: str = "scripts/train.py") -> Path:
     if not Path(exp).exists():
         raise SystemExit(f"Config introuvable : {exp}")
     meta = json.loads((source / METADATA).read_text(encoding="utf-8"))
@@ -43,7 +48,7 @@ def make_kernel(slug: str, exp: str, source: Path = SOURCE, dest_root: Path = Pa
     s = src.index("COMMANDES = [")
     e = src.index("]\n", s) + 2
     new = "COMMANDES = [\n" + "".join(f"    {json.dumps(c, ensure_ascii=False)},\n"
-                                      for c in commands(exp, slug)) + "]\n"
+                                      for c in commands(exp, slug, script)) + "]\n"
     cell["source"] = (src[:s] + new + src[e:]).splitlines(True)
     dest = dest_root / slug
     dest.mkdir(parents=True, exist_ok=True)
@@ -58,10 +63,12 @@ def main():
     ap.add_argument("--exp", required=True, help="config de l'expérience")
     ap.add_argument("--kernel-source", action="append",
                     help="notebook dont la sortie est montée, ex. sawti-run-e3b (répétable)")
+    ap.add_argument("--script", default="scripts/train.py",
+                    help="script lancé, ex. scripts/eval_decoding.py (évaluation sans entraînement, D056)")
     a = ap.parse_args()
-    dest = make_kernel(a.slug, a.exp, kernel_sources=a.kernel_source)
+    dest = make_kernel(a.slug, a.exp, kernel_sources=a.kernel_source, script=a.script)
     print(f"Notebook prêt (non poussé) : {dest}")
-    print("\n".join(commands(a.exp, a.slug)))
+    print("\n".join(commands(a.exp, a.slug, a.script)))
 
 
 if __name__ == "__main__":
