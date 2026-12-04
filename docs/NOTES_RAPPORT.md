@@ -502,6 +502,15 @@ Pics au-dessus de 1 après vitesse : 736 / 5 067 (14,5 %), sur 50 970 extraits p
 Coûts : 2 162 688 paramètres (2,89 %), 0,94 s par pas de calcul, entraînement 3 838 s, réévaluation finale 3 313 s (8 checkpoints),
 test 668 s, commande 8 233 s (2 h 17), pic GPU 2,46 Go.
 
+### E4c avec un décodage amélioré (D056)
+
+Aucun entraînement : E4c (registre v1) réévalué avec num_beams = 5, no_repeat_ngram_size = 4 (pas moins, à cause des
+répétitions normales de la Darija comme « واه واه ») et max_new_tokens = 5 jetons par seconde d'audio + 10, contre le
+glouton actuel (max_new_tokens 225). Source : Whisper-LM (arXiv 2503.23542), via le rapport de recherche du 01/12/2026
+(gain publié de 1,85 à 4,63 points sur des Whisper adaptés, chiffres du rapport). Règle D025 : retenu seulement s'il
+améliore le WER bruité moyen de la validation sans dégrader le WER propre ; test seulement s'il est retenu.
+Lancement le 04/12/2026 (notebook `sawti-eval-beam5`, run MLflow « E4c-beam5 »).
+
 ### Modèle « production » (D025, sur la validation)
 
 | Expérience | Validation propre | Validation bruitée (moyenne) |
