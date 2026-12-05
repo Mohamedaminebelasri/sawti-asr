@@ -509,7 +509,34 @@ répétitions normales de la Darija comme « واه واه ») et max_new_tokens
 glouton actuel (max_new_tokens 225). Source : Whisper-LM (arXiv 2503.23542), via le rapport de recherche du 01/12/2026
 (gain publié de 1,85 à 4,63 points sur des Whisper adaptés, chiffres du rapport). Règle D025 : retenu seulement s'il
 améliore le WER bruité moyen de la validation sans dégrader le WER propre ; test seulement s'il est retenu.
-Lancement le 04/12/2026 (notebook `sawti-eval-beam5`, run MLflow « E4c-beam5 »).
+Fait le 04/12/2026 : notebook `sawti-eval-beam5` version 1 (RUNNING dès le lancement à 15 h 39, aucune relance), commit acfe1b3.
+Lien : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/3858696542ad40c6b8d7e48b5e74365b (Model Registry inchangé).
+
+Contrôle de départ : le modèle du registre redonne exactement 0,504 en glouton (écart 0,0000).
+
+| Validation complète | Glouton WER | Faisceau 5 WER | Gain WER [IC] | Gain CER [IC] |
+|---|---|---|---|---|
+| Propre | 0,504 | 0,529 | −5,0 % [−7,4 ; −2,6] | −35,5 % [−42,5 ; −28,0] |
+| Bruité 20 dB | 0,549 | 0,562 | −2,4 % [−5,6 ; +1,2] | −26,9 % [−34,2 ; −19,4] |
+| Bruité 10 dB | 0,644 | 0,618 | +3,9 % [−0,6 ; +9,0] | −10,2 % [−18,2 ; −1,7] |
+| Bruité 5 dB | 0,728 | 0,671 | +7,8 % [+3,8 ; +12,2] | −1,9 % [−9,0 ; +5,4] |
+| Bruité 0 dB | 0,837 | 0,736 | +12,1 % [+7,8 ; +16,7] | +6,6 % [+0,5 ; +12,9] |
+| Bruité (moyenne) | 0,690 | 0,647 | — | — |
+
+**Décision (D025) : non retenu** : le WER bruité moyen baisse (0,690 → 0,647) mais le WER propre monte (0,504 → 0,529).
+**Le test n'a pas été mesuré.** E4c reste évalué en glouton.
+
+Analyse (validation) : le faisceau supprime des mots. Délétions 0,054 → 0,173 (propre) et 0,088 → 0,213 (0 dB) ;
+insertions 0,053 → 0,033 (propre) et 0,148 → 0,035 (0 dB) ; substitutions en baisse (0,397 → 0,324). Les prédictions
+ont 14 % de mots en moins que la référence (glouton : autant). Boucles (prédiction > 3 fois la référence) : 1 / 2 / 3 /
+9 / 7 en glouton contre 1 / 1 / 1 / 1 / 1 en faisceau. Extraits avec du latin (propre) : 178 → 150. La perte grandit
+avec le débit de parole : caractères prédits / référence 1,02 sous 1,5 mot/s, 0,79 entre 2,5 et 3,5 mots/s, 0,71
+au-delà (glouton : 0,95 à 1,02) ; ex. 12 s, 44 mots en référence, 23 en faisceau.
+Cause probable (confiance moyenne, non isolée) : le plafond de 5 jetons par seconde + 10 est trop bas pour la Darija
+parlée vite écrite en arabe (plusieurs jetons par mot) et coupe les extraits denses ; le gain en fort bruit vient
+surtout de la disparition des insertions et des boucles.
+Coûts : glouton validation propre 82 s, bruitée 335 s ; faisceau validation complète 703 s (1,7 fois le glouton) ;
+commande 1 161 s ; pic GPU 1,89 Go. Tableau `analyses/analyse_validation_glouton_beam5.csv` dans MLflow.
 
 ### Modèle « production » (D025, sur la validation)
 
