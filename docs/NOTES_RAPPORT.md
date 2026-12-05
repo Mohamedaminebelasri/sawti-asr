@@ -538,6 +538,58 @@ surtout de la disparition des insertions et des boucles.
 Coûts : glouton validation propre 82 s, bruitée 335 s ; faisceau validation complète 703 s (1,7 fois le glouton) ;
 commande 1 161 s ; pic GPU 1,89 Go. Tableau `analyses/analyse_validation_glouton_beam5.csv` dans MLflow.
 
+#### Second essai : faisceau avec le plafond du glouton (225 jetons) (D056)
+
+Accepté par Amine le 05/12/2026 pour isoler la cause : même faisceau (num_beams = 5, no_repeat_ngram_size = 4), seul le
+plafond change (225 jetons fixes, comme le glouton). Même règle D025. Notebook `sawti-eval-beam5-cap225` : versions 1 et 2
+en file plus de 15 min, annulées sur kaggle.com (13 h 07, 13 h 25) et relancées (règle 13) ; version 3 RUNNING à 13 h 26,
+finie à 14 h 25. Commit f4857a3.
+Lien : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/b8db198ed6d94b5db866afb8ca36b891 (Model Registry inchangé).
+
+Contrôle de départ : 0,504 en glouton (écart 0,0000).
+
+| Validation complète | Glouton WER | Faisceau-225 WER | Gain WER [IC] | Gain CER [IC] |
+|---|---|---|---|---|
+| Propre | 0,504 | 0,470 | +6,8 % [+5,2 ; +8,4] | +9,7 % [+6,5 ; +13,3] |
+| Bruité 20 dB | 0,549 | 0,508 | +7,4 % [+5,1 ; +10,2] | +10,6 % [+6,6 ; +14,8] |
+| Bruité 10 dB | 0,644 | 0,575 | +10,7 % [+6,7 ; +15,5] | +16,0 % [+10,5 ; +22,1] |
+| Bruité 5 dB | 0,728 | 0,637 | +12,6 % [+8,7 ; +16,8] | +17,9 % [+12,1 ; +23,4] |
+| Bruité 0 dB | 0,837 | 0,715 | +14,6 % [+10,6 ; +19,1] | +19,6 % [+14,6 ; +24,9] |
+| Bruité (moyenne) | 0,690 | 0,609 | — | — |
+
+**Décision (D025) : retenu** (bruité 0,690 → 0,609 et propre 0,504 → 0,470). Le test a donc été mesuré, une seule fois.
+
+| Test | E4c faisceau-225 WER [IC] | CER [IC] | E4c glouton WER | Gain sur E4c glouton [IC] | Gain CER [IC] | Gain sur E1 v2 [IC] |
+|---|---|---|---|---|---|---|
+| Propre | 0,364 [0,349–0,379] | 0,125 [0,119–0,133] | 0,390 | +6,6 % [+5,0 ; +8,1] | +9,7 % [+7,8 ; +11,5] | +24,3 % [+22,0 ; +26,8] |
+| Spontané | 0,514 [0,507–0,522] | 0,190 [0,185–0,195] | 0,544 | +5,5 % [+4,1 ; +7,1] | +9,2 % [+6,7 ; +12,1] | +15,6 % [+14,0 ; +17,3] |
+| CS | 0,541 [0,519–0,563] | 0,236 [0,223–0,252] | 0,564 | +4,1 % [+1,9 ; +6,2] | +3,3 % [+0,9 ; +5,6] | +12,6 % [+9,5 ; +16,3] |
+| Externe | 0,655 [0,647–0,664] | 0,260 [0,255–0,265] | 0,705 | +7,1 % [+5,4 ; +9,3] | +13,2 % [+9,6 ; +17,2] | +11,5 % [+10,3 ; +13,1] |
+| Bruité 20 dB | 0,394 [0,379–0,409] | 0,138 [0,132–0,146] | 0,436 | +9,6 % [+5,6 ; +15,1] | +15,0 % [+8,3 ; +24,3] | +25,8 % [+23,7 ; +28,0] |
+| Bruité 10 dB | 0,455 [0,439–0,471] | 0,175 [0,167–0,184] | 0,497 | +8,5 % [+7,0 ; +10,0] | +11,8 % [+9,8 ; +13,9] | +26,1 % [+24,0 ; +28,3] |
+| Bruité 5 dB | 0,524 [0,508–0,542] | 0,226 [0,216–0,236] | 0,574 | +8,7 % [+6,8 ; +10,7] | +12,1 % [+9,2 ; +16,1] | +25,1 % [+22,3 ; +28,2] |
+| Bruité 0 dB | 0,624 [0,609–0,642] | 0,302 [0,292–0,314] | 0,680 | +8,3 % [+6,1 ; +11,2] | +12,7 % [+8,6 ; +17,7] | +21,4 % [+18,1 ; +25,6] |
+
+Lecture : gain significatif sur les 8 jeux (bootstrap apparié, mêmes extraits). Le gain sur E1 v2 mélange modèle et
+décodage (E1 v2 est mesuré en glouton) ; pour comparer les modèles entre eux, garder les chiffres en glouton.
+
+Analyse (validation) : avec 225 jetons, le faisceau ne coupe plus. Les prédictions ont autant de mots que la
+référence (0,997 sur le propre, contre 0,86 au 1er essai et 0,999 en glouton), et les délétions ne montent plus (0,054 →
+0,051 propre ; 0,088 → 0,094 à 0 dB). Le gain vient des substitutions (0,397 → 0,371 propre) et des insertions en bruit
+(0,148 → 0,055 à 0 dB). Caractères prédits / référence par débit de parole : 1,03 / 1,02 / 0,99 / 0,95 (glouton 1,02 / 1,02 /
+1,00 / 0,95 ; 1er essai 1,02 / 0,96 / 0,79 / 0,71). **La perte du 1er essai venait donc du plafond de 5 jetons/s + 10.**
+Boucles validation (propre, 20, 10, 5, 0 dB) : glouton 1 / 2 / 3 / 9 / 7, faisceau 1 / 1 / 1 / 1 / 1.
+Test : boucles 0 / 0 / 0 / 0 / 0 / 0 / 0 / 1 (glouton 0 / 3 / 0 / 5 / 1 / 1 / 0 / 2) ; extraits avec du latin (CS / spontané /
+externe / propre) 69 / 148 / 66 / 3 (glouton 85 / 193 / 77 / 5). Mots prédits / référence sur l'externe : 0,873.
+Code-switching (test CS) : PIER 0,877 [0,813–0,938] (glouton 0,885) ; erreur aux bascules 0,723 contre 0,508 ailleurs
+(+0,215 [+0,164 ; +0,259]) ; latin produit correct 68 / 134 = 50,7 % (glouton 68 / 189 = 36,0 %) : le faisceau écrit
+moins de latin, aussi juste en nombre, sans mieux reconnaître les mots français (PIER inchangé à l'IC près).
+Coûts : glouton validation propre 83 s, bruitée 341 s ; faisceau validation complète 973 s (2,3 fois le glouton) ; test en
+faisceau 1 484 s (2,1 fois les 710 s du glouton) ; commande 3 031 s ; pic GPU 1,95 Go.
+Limites : deux décodages comparés sur la même validation (léger biais de sélection ; le test n'a servi à aucun choix) ; le
+tableau d'analyse n'a pas été ajouté au run MLflow (mlflow absent du PC le 05/12) : fichiers
+`analyse_test_glouton_beam5_cap225.csv` et `analyse_validation_glouton_beam5_cap225.txt` dans la sortie locale du notebook.
+
 ### Modèle « production » (D025, sur la validation)
 
 | Expérience | Validation propre | Validation bruitée (moyenne) |
@@ -557,6 +609,8 @@ Règle D025 (meilleur WER bruité, ≤ 1 point de perte sur le propre, sur la va
 L'écart E4c / E5 sur la validation (0,008) n'a pas d'intervalle de confiance : les prédictions de validation ne sont pas enregistrées.
 Le test n'a pas servi au choix. Limite : E4c a une autre règle d'arrêt qu'E3b, et plusieurs modèles et checkpoints sont comparés sur la
 même validation (biais de sélection).
+Décodage (D056, 05/12/2026) : E4c est désormais évalué en faisceau 5 + anti-répétition 4-grammes + plafond 225 jetons
+(validation 0,470 / 0,609 ; test propre 0,364, externe 0,655). Le choix du modèle ci-dessus reste fait en glouton.
 
 ### Analyse d'E3 et nouveau plan pour LoRA (D052)
 
