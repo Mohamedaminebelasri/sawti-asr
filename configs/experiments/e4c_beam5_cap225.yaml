@@ -1,0 +1,38 @@
+# E4c-beam5-cap225 — 2e essai du décodage amélioré d'E4c (D056), accepté par Amine le 05/12/2026.
+# Seul changement par rapport à e4c_beam5.yaml : le plafond de jetons est celui du glouton (225),
+# pour savoir si la perte du 1er essai venait du plafond de 5 jetons/s + 10. Aucun entraînement.
+# Limite : une configuration de plus comparée sur la même validation (choix toujours sur la validation, D025).
+experiment_id: E4c-beam5-cap225
+description: E4c (registre v1) évalué en faisceau de 5, anti-répétition 4-grammes, plafond fixe 225 jetons
+
+model:
+  name: openai/whisper-base     # processor (identique à celui des évaluations d'E4c)
+  language: ar                  # langue forcée (D007)
+  task: transcribe
+
+source_model:                   # E4c, D055 : lu dans le Model Registry, jamais modifié
+  registry: sawti-whisper-base-e4c
+  version: "1"
+  run_id: e5e2718b4669467b8b6570b2138250a2
+  checkpoint: checkpoint-7400
+
+reference:                      # E4c glouton, validation complète (termine.json d'E4c, D055)
+  validation_wer: 0.50405731413115
+  validation_noisy_mean_wer: 0.68952408801813
+  tolerance: 0.002              # écart permis au départ sur la validation propre (sinon arrêt)
+
+decoding:                       # 2e et dernière configuration (D056)
+  num_beams: 5
+  no_repeat_ngram_size: 4       # inchangé
+  max_new_tokens: 225           # plafond fixe, le même que le glouton
+
+eval:                           # glouton : mêmes réglages qu'E4c
+  batch_size: 16
+  max_new_tokens: 225
+  max_samples: null
+  test_sets:
+    - test_clean_doda
+    - test_moulsot
+    - test_cs_moulsot
+    - test_casablanca_all
+  include_noisy: true
