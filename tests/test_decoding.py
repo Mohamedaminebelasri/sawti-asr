@@ -21,6 +21,14 @@ def test_plafond_de_jetons():
     assert kw == {"num_beams": 5, "no_repeat_ngram_size": 4, "do_sample": False, "max_new_tokens": 30}
 
 
+def test_plafond_fixe_du_glouton():
+    fixe = {"num_beams": 5, "no_repeat_ngram_size": 4, "max_new_tokens": 225}  # 2e essai (D056)
+    assert max_new_tokens_for([2.0], fixe) == 225
+    assert max_new_tokens_for([1000.0], fixe) == 225
+    assert max_new_tokens_for([2.0], {**fixe, "max_new_tokens": 9999}) == MAX_NEW_TOKENS_CAP
+    assert generate_kwargs(fixe, [4.0])["max_new_tokens"] == 225
+
+
 def test_regle_d025_du_decodage():
     g = {"validation_wer": 0.504, "validation_noisy_mean_wer": 0.690}
     assert retained(g, {"validation_wer": 0.504, "validation_noisy_mean_wer": 0.689})
