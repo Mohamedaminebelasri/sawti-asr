@@ -13,7 +13,10 @@ MAX_NEW_TOKENS_CAP = 444
 
 
 def max_new_tokens_for(durations_s, decoding: dict) -> int:
-    """Plafond de jetons d'un lot : tokens_per_second × durée la plus longue du lot + extra_tokens."""
+    """Plafond de jetons d'un lot : tokens_per_second × durée la plus longue du lot + extra_tokens,
+    ou un plafond fixe `max_new_tokens` s'il est donné (2e essai de D056 : celui du glouton, 225)."""
+    if decoding.get("max_new_tokens") is not None:
+        return max(1, min(int(decoding["max_new_tokens"]), MAX_NEW_TOKENS_CAP))
     longest = max(float(d) for d in durations_s)
     n = math.ceil(float(decoding["tokens_per_second"]) * longest) + int(decoding["extra_tokens"])
     return max(1, min(n, MAX_NEW_TOKENS_CAP))
