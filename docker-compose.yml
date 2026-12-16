@@ -1,0 +1,25 @@
+# Démo HITL (D058) : docker compose up --build   puis http://localhost:7860 (Swagger : http://localhost:8000/docs)
+# Avant : python scripts/fetch_e4c.py (modèle dans models/) et T calibrée dans configs/hitl.yaml.
+services:
+  api:
+    build:
+      context: .
+      dockerfile: demo/api/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./models:/app/models:ro        # E4c, hors de l'image
+      - ./demo_data:/app/demo_data     # base SQLite partagée (la même qu'en mode sans Docker)
+  ui:
+    build:
+      context: .
+      dockerfile: demo/ui/Dockerfile
+    environment:
+      HITL_API: http://api:8000
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./demo_data:/app/demo_data:ro  # même volume, en lecture seule
+    depends_on:
+      api:
+        condition: service_healthy
