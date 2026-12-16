@@ -1,5 +1,7 @@
 # Index des décisions (détail dans DECISIONS.md)
 
+Une ligne par décision du projet : numéro, titre court et statut. Le détail (contexte, mesures, raisons) est dans DECISIONS.md, dans le même dossier.
+
 | N° | Titre | Statut |
 |---|---|---|
 | D001 | Sujet, baseline et métrique | en vigueur (objectifs chiffrés remplacés par D034) |
@@ -40,7 +42,7 @@
 | D036 | Corrections pour le rapport (planning S13, HITL obligatoire) | en vigueur |
 | D037 | Validation pendant l'entraînement (sous-ensemble fixe de 600), 3 meilleurs checkpoints réévalués, un seul GPU | en vigueur |
 | D038 | Ordre des expériences : une par nuit, E1 → E3 → E4 → E2 ; lancement vers 18 h | en vigueur |
-| D039 | kaggle/ecoute/ et kaggle/preview/ dans Git ; guide hors Git | en vigueur |
+| D039 | notebooks/exploration/ecoute/ et notebooks/exploration/preview/ dans Git ; guide hors Git | en vigueur |
 | D040 | Bonus : points de bascule du CS ; test caché optionnel ; pas de graines multiples | en vigueur (analyse CS faite pour E0 et E1 v1) |
 | D041 | Human-in-the-Loop : confiance par mot, calibration, boucles à un humain, AUC | en vigueur |
 | D042 | Leçons de VoxaPlus : normalisation du leaderboard, fiche du modèle, références, oubli du français | en vigueur (WER leaderboard calculé pour E0 et E1 v1) |
@@ -49,8 +51,8 @@
 | D045 | PC d'Amine (RTX 3050 4 Go) : démo, Docker, petits tests ; pas d'entraînement E1-E5 ni de Whisper small | en vigueur |
 | D047 | Patience de l'arrêt anticipé : 4 évaluations (E1 à E5) ; référence = E1 v2 | en vigueur |
 | D048 | Vitesse : temps par pas envoyé à MLflow tous les 25 pas (0,68 s par pas au lieu de 1,7 à 2,0 s) | en vigueur |
-| D049 | File d'attente Kaggle : relancer après 15 min en file, au plus 8 relances, arrêt à t + 2 h (scripts/kaggle_watch.py) | en vigueur (assouplie le 30/11/2026) |
-| D050 | docs/NOTES_RAPPORT.md complété après chaque étape ; prédictions et analyses dans MLflow | en vigueur |
+| D049 | File d'attente Kaggle : relancer après 15 min en file, au plus 8 relances, arrêt à t + 2 h (scripts/kaggle/kaggle_watch.py) | en vigueur (assouplie le 30/11/2026) |
+| D050 | docs/rapport/NOTES_RAPPORT.md complété après chaque étape ; prédictions et analyses dans MLflow | en vigueur |
 | D051 | E3 : LoRA sur q, k, v, out_proj, fc1, fc2 (encodeur et décodeur), r = 16, lr 1e-3 ; 2 162 688 paramètres entraînés (2,89 %) | en vigueur |
 | D052 | lr de LoRA revu : E3b 5e-4 et E3c 2e-4 (même arrêt pour tous) ; meilleur lr choisi sur la validation pour E4 | en vigueur |
 | D053 | E2 et E4 : configs (lr d'E4 à fixer), graine d'augmentation par époque, court test de l'augmentation réussi, arrêt si plus de 2 fois plus lent | en vigueur |
@@ -59,3 +61,4 @@
 | D056 | E4c évalué avec un décodage amélioré (faisceau 5, anti-répétition 4-grammes, plafond 5 jetons/s + 10) ; retenu seulement s'il gagne sur la validation bruitée sans perdre sur la propre ; test seulement s'il est retenu ; 1er essai non retenu (propre 0,529 > 0,504), pas de test ; 2e essai avec le plafond du glouton (225) retenu (propre 0,470, bruitée 0,609), test +4,1 à +9,6 % sur E4c glouton ; E4c évalué en faisceau | en vigueur |
 | D057 | On garde le français : D002 inchangée (Darija en arabe, français en latin) ; la faiblesse sur le français est une limite du projet, chiffrée dans le rapport | en vigueur |
 | D058 | Démo HITL : E4c glouton sur CPU, confiance calibrée (T = 0,982 ; ECE par mot 0,132 → 0,140, non améliorée), seuils 0,80 / 0,50, alertes boucle, longueur, latin ; FastAPI + Gradio + SQLite, avec ou sans Docker | en vigueur |
+| D059 | Réorganisation du dépôt : déplacements seulement (`git mv`), scripts par étape, configs/augment/, notebooks/, docs/ en decisions, suivi, rapport ; tableau ancien → nouveau chemin | en vigueur |
