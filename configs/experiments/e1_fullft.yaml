@@ -1,5 +1,5 @@
 # E1 — baseline : full fine-tuning de whisper-base, sans augmentation ni LoRA (D001, D004, D005).
-# Chargé après base.yaml, data.yaml et augment.yaml (scripts/train.py).
+# Chargé après base.yaml, data.yaml et augment/forte.yaml (scripts/train/train.py).
 experiment_id: E1
 description: Full fine-tuning de whisper-base, sans augmentation ni LoRA (baseline)
 
