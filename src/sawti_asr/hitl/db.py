@@ -65,3 +65,19 @@ def count(path: str | Path) -> int:
         return int(con.execute("SELECT COUNT(*) FROM corrections").fetchone()[0])
     finally:
         con.close()
+
+
+def history(path: str | Path, limit: int = 20) -> list[dict]:
+    """Les `limit` dernières corrections, de la plus récente à la plus ancienne (lecture seule)."""
+    if not Path(path).exists():
+        return []
+    con = sqlite3.connect(f"file:{Path(path).as_posix()}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = con.execute("SELECT id, date, model_version, audio_sha256, model_text, score, alerts, "
+                           "corrected_text, wer FROM corrections ORDER BY id DESC LIMIT ?", (int(limit),)).fetchall()
+    except sqlite3.OperationalError:  # table pas encore créée
+        return []
+    finally:
+        con.close()
+    return [{**dict(r), "alerts": json.loads(r["alerts"])} for r in rows]
