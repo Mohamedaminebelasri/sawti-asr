@@ -11,10 +11,10 @@ configuration figée au premier lancement (copie + empreinte SHA-256, donc même
 chaque tentative est notée dans le journal. L'API Kaggle ne sait pas annuler : l'annulation
 se fait sur kaggle.com dans Chrome (règle 11) ; ce script dit QUAND annuler.
 
-  python scripts/kaggle_watch.py lancer      # copie kaggle/ -> instantané figé, pousse, journal neuf
-  python scripts/kaggle_watch.py surveiller  # code 0 fini, 1 erreur, 10 à annuler et relancer, 20 abandon, 3 annulé
-  python scripts/kaggle_watch.py relancer    # après l'annulation : vérifie, repousse l'instantané
-  python scripts/kaggle_watch.py rapport     # tentatives : heure, version, statuts
+  python scripts/kaggle/kaggle_watch.py lancer      # copie kaggle/ -> instantané figé, pousse, journal neuf
+  python scripts/kaggle/kaggle_watch.py surveiller  # code 0 fini, 1 erreur, 10 à annuler et relancer, 20 abandon, 3 annulé
+  python scripts/kaggle/kaggle_watch.py relancer    # après l'annulation : vérifie, repousse l'instantané
+  python scripts/kaggle/kaggle_watch.py rapport     # tentatives : heure, version, statuts
 Journal et instantané : kaggle/output/attente/ (hors Git).
 """
 from __future__ import annotations
