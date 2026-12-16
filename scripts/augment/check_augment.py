@@ -1,6 +1,6 @@
 """Court test de l'augmentation avant E2 et E4 (D053), sur Kaggle, en mode essai.
 
-  python scripts/check_augment.py --samples 300 --steps 30 --e4-lr 1e-3
+  python scripts/augment/check_augment.py --samples 300 --steps 30 --e4-lr 1e-3
 
 Ne touche ni aux données ni aux jeux de test ; rien dans le Model Registry, aucun run MLflow.
   A. l'augmentation tourne sans erreur sur de vrais extraits du train : part des extraits
@@ -32,7 +32,7 @@ from sawti_asr.config import load_config  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("augment")
-BASE = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
+BASE = ["configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml"]
 E2, E4 = "configs/experiments/e2_fullft_aug.yaml", "configs/experiments/e4_lora_aug.yaml"
 SR = 16000
 
@@ -131,7 +131,7 @@ def check_eval_untouched(cfg, data, processor, n: int = 20) -> dict:
 
 def trainer_steps(exp: str, steps: int, out: Path, lr: float | None) -> dict:
     """D. Vrais pas d'entraînement avec augmentation (sans évaluation ni checkpoint)."""
-    spec = importlib.util.spec_from_file_location("bench_speed", Path(__file__).with_name("bench_speed.py"))
+    spec = importlib.util.spec_from_file_location("bench_speed", Path(__file__).resolve().parents[1] / "eval" / "bench_speed.py")
     bench = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bench)
     cfg = load_config(*BASE, exp)
