@@ -1,0 +1,11 @@
+# Fins de ligne : LF dans le dépôt pour tous les fichiers texte (Git détecte lui-même les binaires).
+# Sur le disque, Git suit le réglage local core.autocrlf. Les scripts shell gardent LF partout.
+* text=auto
+*.sh text eol=lf
+# Binaires : jamais convertis.
+*.pdf binary
+*.woff2 binary
+*.png binary
+*.jpg binary
+*.wav binary
+*.sqlite binary
