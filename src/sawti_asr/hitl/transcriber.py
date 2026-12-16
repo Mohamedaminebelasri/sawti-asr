@@ -1,6 +1,6 @@
 """E4c en glouton sur CPU, avec la probabilité de chaque jeton choisi (D058).
 
-Le modèle vient de models/e4c-v<version>/ (téléchargé du Model Registry par scripts/fetch_e4c.py :
+Le modèle vient de models/e4c-v<version>/ (téléchargé du Model Registry par scripts/hitl/fetch_e4c.py :
 poids LoRA fusionnés + tokenizer et extracteur de features). Décodage glouton uniquement
 (pas de faisceau), langue forcée « ar » (D007), plafond de 225 jetons comme le glouton d'E4c.
 Les probabilités sont calculées sur les logits BRUTS du jeton choisi (output_logits).
@@ -22,7 +22,7 @@ def load(hcfg: dict, device: str = "cpu"):
     m = hcfg["model"]
     root = Path(m["local_dir"])
     if not (root / "model").exists():
-        raise FileNotFoundError(f"Modèle absent : {root} (lancer python scripts/fetch_e4c.py)")
+        raise FileNotFoundError(f"Modèle absent : {root} (lancer python scripts/hitl/fetch_e4c.py)")
     model = WhisperForConditionalGeneration.from_pretrained(str(root / "model"))
     comp = root / "components"
     if (comp / "tokenizer").exists():
