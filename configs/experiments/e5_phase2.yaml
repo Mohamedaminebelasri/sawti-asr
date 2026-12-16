@@ -1,5 +1,5 @@
 # E5 — phase 2 : repart des poids LoRA d'E3b avec l'augmentation douce (D055).
-# Chargé par scripts/train.py après base.yaml, data.yaml et augment_douce.yaml.
+# Chargé par scripts/train/train.py après base.yaml, data.yaml et augment/douce.yaml.
 experiment_id: E5
 description: Phase 2, LoRA d'E3b continué 2 époques avec l'augmentation douce, lr 1e-4
 
@@ -8,7 +8,7 @@ model:
   language: ar                  # langue forcée (D007)
   task: transcribe
 
-augment_config: configs/augment_douce.yaml  # remplace configs/augment.yaml (D055)
+augment_config: configs/augment/douce.yaml  # remplace configs/augment/forte.yaml (D055)
 augment:
   enabled: true
 
