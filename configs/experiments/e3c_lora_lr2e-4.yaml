@@ -1,5 +1,5 @@
 # E3c — comme E3 (e3_lora.yaml), seul le taux d'apprentissage change : 2e-4 (D052).
-# Chargé après base.yaml, data.yaml et augment.yaml (scripts/train.py).
+# Chargé après base.yaml, data.yaml et augment/forte.yaml (scripts/train/train.py).
 # Mêmes réglages qu'E1 (D037, D047, D048) sauf LoRA et le taux d'apprentissage.
 experiment_id: E3c
 description: LoRA (attention + MLP, encodeur et décodeur) sur whisper-base, sans augmentation, lr 2e-4
