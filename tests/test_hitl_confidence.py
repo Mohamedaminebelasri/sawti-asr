@@ -72,3 +72,20 @@ def test_base_sqlite_et_wer_de_correction(tmp_path):
     assert row["wer"] == pytest.approx(0.5) and row["id"] == 1
     assert db.count(path) == 1
     assert db.correction_wer("a b", "") is None
+
+
+def test_historique_plus_recent_d_abord_et_limite(tmp_path):
+    from sawti_asr.hitl import db
+
+    path = tmp_path / "hitl.sqlite"
+    assert db.history(path) == []  # base absente : vide, sans la créer
+    assert not path.exists()
+    for i in range(25):
+        db.save(path, "m v1", f"h{i}", f"texte {i}", 0.1 * (i % 10), [{"type": "latin", "detail": "x"}] if i % 2 else [],
+                f"texte {i}")
+    rows = db.history(path)
+    assert len(rows) == 20 and rows[0]["id"] == 25 and rows[-1]["id"] == 6  # 20 dernières, plus récente d'abord
+    assert rows[0]["alerts"] == [] and rows[1]["alerts"] == [{"type": "latin", "detail": "x"}]  # JSON relu
+    assert set(rows[0]) == {"id", "date", "model_version", "audio_sha256", "model_text", "score", "alerts",
+                            "corrected_text", "wer"}
+    assert len(db.history(path, 3)) == 3 and db.count(path) == 25  # lecture seule : rien d'ajouté
