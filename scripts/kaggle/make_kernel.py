@@ -1,14 +1,14 @@
 """Prépare un notebook Kaggle SÉPARÉ pour une expérience (sans rien pousser).
 
-  python scripts/make_kernel.py --slug sawti-run-e3b --exp configs/experiments/e3b_lora_lr5e-4.yaml
-  python scripts/make_kernel.py --slug sawti-eval-beam5 --exp configs/experiments/e4c_beam5.yaml \
-      --script scripts/eval_decoding.py      # évaluation sans entraînement (D056)
+  python scripts/kaggle/make_kernel.py --slug sawti-run-e3b --exp configs/experiments/e3b_lora_lr5e-4.yaml
+  python scripts/kaggle/make_kernel.py --slug sawti-eval-beam5 --exp configs/experiments/e4c_beam5.yaml \
+      --script scripts/eval/eval_decoding.py      # évaluation sans entraînement (D056)
 
 Copie de `kaggle/sawti_run.ipynb` et `kaggle/kernel-metadata.json` (même dataset sawti-secrets,
 même GPU T4, mêmes cellules) ; seuls changent l'identifiant du notebook et la cellule COMMANDES
-(entraînement de l'expérience, un seul GPU par scripts/train.py). Dossier de sortie :
+(entraînement de l'expérience, un seul GPU par scripts/train/train.py). Dossier de sortie :
 kaggle/output/<slug>/ (hors Git). Lancement ensuite avec la règle 13 (D049) :
-  python scripts/kaggle_watch.py lancer --kernel <owner>/<slug> --kernel-dir kaggle/output/<slug> \
+  python scripts/kaggle/kaggle_watch.py lancer --kernel <owner>/<slug> --kernel-dir kaggle/output/<slug> \
       --state-dir kaggle/output/attente-<slug>
 Plusieurs notebooks séparés peuvent tourner en même temps (2 sessions GPU acceptées, 30/11/2026).
 """
@@ -19,11 +19,11 @@ import json
 from pathlib import Path
 
 SOURCE = Path("kaggle")
-NOTEBOOK = "sawti_run.ipynb"  # même nom de fichier : attendu par scripts/kaggle_watch.py
+NOTEBOOK = "sawti_run.ipynb"  # même nom de fichier : attendu par scripts/kaggle/kaggle_watch.py
 METADATA = "kernel-metadata.json"
 
 
-def commands(exp: str, slug: str, script: str = "scripts/train.py") -> list[str]:
+def commands(exp: str, slug: str, script: str = "scripts/train/train.py") -> list[str]:
     out = f"/kaggle/working/{slug.rsplit('-', 1)[-1]}"
     if script.endswith("train.py"):
         last = f"ls -la {out} && du -sh {out}/checkpoint-* && ls -R results"
@@ -34,7 +34,7 @@ def commands(exp: str, slug: str, script: str = "scripts/train.py") -> list[str]
 
 
 def make_kernel(slug: str, exp: str, source: Path = SOURCE, dest_root: Path = Path("kaggle/output"),
-                kernel_sources: list[str] | None = None, script: str = "scripts/train.py") -> Path:
+                kernel_sources: list[str] | None = None, script: str = "scripts/train/train.py") -> Path:
     if not Path(exp).exists():
         raise SystemExit(f"Config introuvable : {exp}")
     meta = json.loads((source / METADATA).read_text(encoding="utf-8"))
@@ -63,8 +63,8 @@ def main():
     ap.add_argument("--exp", required=True, help="config de l'expérience")
     ap.add_argument("--kernel-source", action="append",
                     help="notebook dont la sortie est montée, ex. sawti-run-e3b (répétable)")
-    ap.add_argument("--script", default="scripts/train.py",
-                    help="script lancé, ex. scripts/eval_decoding.py (évaluation sans entraînement, D056)")
+    ap.add_argument("--script", default="scripts/train/train.py",
+                    help="script lancé, ex. scripts/eval/eval_decoding.py (évaluation sans entraînement, D056)")
     a = ap.parse_args()
     dest = make_kernel(a.slug, a.exp, kernel_sources=a.kernel_source, script=a.script)
     print(f"Notebook prêt (non poussé) : {dest}")
