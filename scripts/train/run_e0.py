@@ -1,8 +1,8 @@
 """Étape 3 : E0 — Whisper zero-shot sur tous les jeux de test, suivi dans MLflow.
 
 Exemples :
-  python scripts/run_e0.py
-  python scripts/run_e0.py --model openai/whisper-tiny --max-samples 50   # test rapide
+  python scripts/train/run_e0.py
+  python scripts/train/run_e0.py --model openai/whisper-tiny --max-samples 50   # test rapide
 """
 import argparse
 import logging
