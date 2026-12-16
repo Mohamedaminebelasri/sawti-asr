@@ -1,3 +1,6 @@
+# Réglages communs à toutes les expériences : graine, fréquence d'échantillonnage, durées min et max,
+# chemins, validation pendant l'entraînement, Hub privé, MLflow. Chargé en premier ; data.yaml,
+# augment/ et experiments/ s'y ajoutent.
 seed: 42
 sampling_rate: 16000
 min_duration_s: 0.3
@@ -16,8 +19,8 @@ validation_eval:              # validation PENDANT l'entraînement (D037)
   seed: 42                    # son empreinte est dans eval/manifests/validation_subset.tsv
 
 hub:
-  push: false                 # ou option --push-hub de scripts/prepare_data.py
-  repo_id: BELASRI/sawti-asr-data   # dataset PRIVÉ ; relu par scripts/fetch_data.py
+  push: false                 # ou option --push-hub de scripts/data/prepare_data.py
+  repo_id: BELASRI/sawti-asr-data   # dataset PRIVÉ ; relu par scripts/data/fetch_data.py
 
 mlflow:
   experiment: sawti-asr
