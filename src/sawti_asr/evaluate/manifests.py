@@ -149,5 +149,5 @@ def verify_manifests(jeux: dict, dossier: str | Path) -> str:
             f"({Path(dossier) / INDEX}) :\n" + "\n".join(erreurs) +
             "\nArrêt : un jeu de test ne change pas sans décision écrite (consignes de l'agent, règle 4). "
             "Si le changement est voulu, régénérer les manifestes avec "
-            "scripts/build_manifests.py et l'écrire dans docs/DECISIONS.md.")
+            "scripts/data/build_manifests.py et l'écrire dans docs/decisions/DECISIONS.md.")
     return "ok"
