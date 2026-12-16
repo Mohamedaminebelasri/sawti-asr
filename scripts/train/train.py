@@ -1,8 +1,8 @@
 """Entraînement d'une expérience (E1-E5), puis choix du checkpoint et test unique.
 
-  python scripts/train.py --exp configs/experiments/e1_fullft.yaml
-  python scripts/train.py --exp configs/experiments/e1_fullft.yaml --output-dir /kaggle/working/e1
-  python scripts/train.py --exp configs/experiments/e1_fullft.yaml --trial \
+  python scripts/train/train.py --exp configs/experiments/e1_fullft.yaml
+  python scripts/train/train.py --exp configs/experiments/e1_fullft.yaml --output-dir /kaggle/working/e1
+  python scripts/train/train.py --exp configs/experiments/e1_fullft.yaml --trial \
       --output-dir /kaggle/working/e1-essai --max-steps 60 --eval-steps 20 \
       --max-eval-samples 100 [--stop-after 40]                             # essai court
 
