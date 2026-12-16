@@ -87,10 +87,10 @@ def test_ordre_des_predictions_et_arguments():
     assert g.calls[0] == {"language": "ar", "task": "transcribe", "max_new_tokens": 225}  # glouton inchangé
 
 
-# ---------------------------------------------------------------- scripts/eval_decoding.py
+# ---------------------------------------------------------------- scripts/eval/eval_decoding.py
 def _script():
     old = os.environ.get("CUDA_VISIBLE_DEVICES")
-    spec = importlib.util.spec_from_file_location("eval_decoding", Path("scripts/eval_decoding.py"))
+    spec = importlib.util.spec_from_file_location("eval_decoding", Path("scripts/eval/eval_decoding.py"))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     os.environ["CUDA_VISIBLE_DEVICES"] = old if old is not None else ""  # garder les GPU masqués (conftest)
@@ -164,13 +164,13 @@ def test_script_controle_echoue(tmp_path, monkeypatch):
 
 
 def test_notebook_kaggle_sans_entrainement(tmp_path):
-    spec = importlib.util.spec_from_file_location("mk", Path("scripts/make_kernel.py"))
+    spec = importlib.util.spec_from_file_location("mk", Path("scripts/kaggle/make_kernel.py"))
     mk = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mk)
     d = mk.make_kernel("sawti-eval-beam5", "configs/experiments/e4c_beam5.yaml", dest_root=tmp_path,
-                       script="scripts/eval_decoding.py")
+                       script="scripts/eval/eval_decoding.py")
     meta = json.loads((d / "kernel-metadata.json").read_text(encoding="utf-8"))
     assert meta["id"].endswith("/sawti-eval-beam5") and meta["enable_gpu"] is True
     src = (d / "sawti_run.ipynb").read_text(encoding="utf-8")
-    assert "scripts/eval_decoding.py --exp configs/experiments/e4c_beam5.yaml --output-dir /kaggle/working/beam5" in src
-    assert "scripts/train.py" not in src and "checkpoint-*" not in src
+    assert "scripts/eval/eval_decoding.py --exp configs/experiments/e4c_beam5.yaml --output-dir /kaggle/working/beam5" in src
+    assert "scripts/train/train.py" not in src and "checkpoint-*" not in src
