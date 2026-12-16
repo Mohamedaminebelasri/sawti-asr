@@ -59,7 +59,7 @@ def test_script_cs_switch_analysis(tmp_path):
     pd.DataFrame({"reference": ["واش نتا ok", "شكرا merci"],
                   "prediction": ["واش نتا ok", "شكرا ميرسي"]}).to_csv(
         d / "whisper-base_test_cs_moulsot_predictions.csv", index=False)
-    spec = importlib.util.spec_from_file_location("cs", Path("scripts/cs_switch_analysis.py"))
+    spec = importlib.util.spec_from_file_location("cs", Path("scripts/eval/cs_switch_analysis.py"))
     cs = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(cs)
     t = cs.run([d], ["E1"])
