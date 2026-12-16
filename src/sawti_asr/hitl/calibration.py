@@ -59,6 +59,26 @@ def ece(confidence, correct, n_bins: int = 15) -> float:
     return float(total / len(c))
 
 
+COLOR_TABLE = "eval/hitl/calibration_couleurs.csv"  # versionné : lu par l'API pour la légende (D058)
+
+
+def color_table(words_csv: str, out_csv: str = COLOR_TABLE):
+    """Précision mesurée des mots de chaque couleur (validation), depuis calibration_mots.csv."""
+    import pandas as pd
+
+    d = pd.read_csv(words_csv)
+    e = d[d.juste.notna()].copy()
+    e["juste"] = e.juste.astype(str).str.lower().eq("true")
+    t = (e.groupby("couleur").agg(mots=("juste", "size"), precision=("juste", "mean"),
+                                  confiance_moyenne=("confiance_T", "mean"))
+         .reindex(["vert", "orange", "rouge"]))
+    from pathlib import Path
+
+    Path(out_csv).parent.mkdir(parents=True, exist_ok=True)
+    t.to_csv(out_csv)
+    return t
+
+
 def word_correctness(words: list[str], reference: str, text_cfg: dict | None = None) -> list[bool | None]:
     """Chaque mot prédit est-il juste ? Alignement jiwer après la normalisation du projet.
     None : mot vide après normalisation (ponctuation seule), exclu de l'ECE."""
