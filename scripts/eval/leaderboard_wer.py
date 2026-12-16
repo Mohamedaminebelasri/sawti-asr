@@ -1,6 +1,6 @@
 """WER et CER « leaderboard » (D042) à partir de prédictions déjà calculées, sur CPU.
 
-  python scripts/leaderboard_wer.py --pred-dir kaggle/output/run19/results/e1 --out results/e1/leaderboard_metrics.csv
+  python scripts/eval/leaderboard_wer.py --pred-dir kaggle/output/run19/results/e1 --out results/e1/leaderboard_metrics.csv
 
 Lit les fichiers <prefix><jeu>_predictions.csv (colonnes reference, prediction) écrits par
 l'évaluation (E0, E1-E5). Notre WER (normalisation D002) reste la métrique principale.
