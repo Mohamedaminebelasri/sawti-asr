@@ -1,5 +1,5 @@
 # E2 — comme E1 (e1_fullft.yaml) + augmentation : seule l'augmentation diffère (D005, D020, D043, D053).
-# Chargé après base.yaml, data.yaml et augment.yaml (scripts/train.py).
+# Chargé après base.yaml, data.yaml et augment/forte.yaml (scripts/train/train.py).
 experiment_id: E2
 description: Full fine-tuning de whisper-base, avec augmentation, sans LoRA
 
@@ -9,7 +9,7 @@ model:
   task: transcribe
 
 augment:
-  enabled: true                 # E2 : augmentation du train (configs/augment.yaml : vitesse, pitch, gain, bruit, SpecAugment)
+  enabled: true                 # E2 : augmentation du train (configs/augment/forte.yaml : vitesse, pitch, gain, bruit, SpecAugment)
 
 lora: null                      # E1 : full fine-tuning (tous les poids)
 
