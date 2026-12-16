@@ -1,6 +1,6 @@
 """Mesure de vitesse de l'entraînement (D048) : où passe le temps d'un pas ?
 
-  python scripts/bench_speed.py --exp configs/experiments/e1_fullft.yaml --label diagnostic
+  python scripts/eval/bench_speed.py --exp configs/experiments/e1_fullft.yaml --label diagnostic
 
 Ne touche ni aux données ni aux jeux de test, n'écrit rien dans le Model Registry.
 Quatre mesures, sur le train seulement :
@@ -15,7 +15,7 @@ Résultat : results/bench/vitesse_<label>.json.
 """
 import os
 
-# Un seul GPU, comme scripts/train.py (D037).
+# Un seul GPU, comme scripts/train/train.py (D037).
 os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 
 import argparse  # noqa: E402
@@ -30,7 +30,7 @@ from sawti_asr.config import load_config, set_seed  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 log = logging.getLogger("bench")
-BASE = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
+BASE = ["configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml"]
 SR = 16000
 
 
