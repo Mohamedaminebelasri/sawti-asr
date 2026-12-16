@@ -1,5 +1,5 @@
 # E4b — comme E4 (e4_lora_aug.yaml), seul le lr change : 2e-4, celui d'E3c (D054).
-# Chargé après base.yaml, data.yaml et augment.yaml (scripts/train.py).
+# Chargé après base.yaml, data.yaml et augment/forte.yaml (scripts/train/train.py).
 # Mêmes réglages qu'E1 (D037, D047, D048) sauf LoRA et le taux d'apprentissage.
 experiment_id: E4b
 description: LoRA (attention + MLP, encodeur et décodeur) sur whisper-base, avec augmentation, lr 2e-4
@@ -10,7 +10,7 @@ model:
   task: transcribe
 
 augment:
-  enabled: true                 # E4 : augmentation du train (configs/augment.yaml : vitesse, pitch, gain, bruit, SpecAugment)
+  enabled: true                 # E4 : augmentation du train (configs/augment/forte.yaml : vitesse, pitch, gain, bruit, SpecAugment)
 
 lora:                           # D051 (remplace le choix des couches de D035 pour E3)
   r: 16
