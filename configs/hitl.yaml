@@ -1,0 +1,36 @@
+# Démo HITL (D058) : E4c, décodage GLOUTON uniquement, CPU. Valeurs validées par Amine le 16/12/2026.
+# T est écrit par scripts/calibrate_hitl.py (sous-ensemble fixe de 600 extraits de validation ; rien sur le test).
+model:
+  registry: sawti-whisper-base-e4c   # Model Registry (poids LoRA fusionnés), jamais modifié
+  version: "1"
+  run_id: e5e2718b4669467b8b6570b2138250a2
+  local_dir: models/e4c-v1           # hors Git ; rempli par scripts/fetch_e4c.py
+  base_processor: openai/whisper-base
+  language: ar                       # D007
+  task: transcribe
+  max_new_tokens: 225                # même plafond que le glouton d'E4c
+
+data:                                # hors Git (data/ est ignoré)
+  validation: data/hitl/validation
+  validation_noisy: data/hitl/validation_noisy
+
+calibration:
+  temperature: 0.982                  # écrit par scripts/calibrate_hitl.py
+  n_bins: 15                         # ECE : 15 cases de même largeur
+  subset: validation_subset          # 600 extraits, empreinte dans eval/manifests/empreintes.tsv
+
+confidence:                          # confiance d'un mot = min de ses jetons ; phrase = min de ses mots
+  green: 0.80                        # vert si >= 0,80
+  orange: 0.50                       # orange si >= 0,50, rouge en dessous
+  review_below: 0.50                 # « à revoir » si le score de la phrase est sous ce seuil, ou s'il y a une alerte
+
+alerts:
+  loop_min_repeats: 4                # même groupe de 1 à 4 mots répété au moins 4 fois de suite
+  loop_max_ngram: 4
+  max_words_per_second: 5.0          # plus : longueur anormale (référence : médiane 1,86 mot/s)
+  min_words_per_second: 0.3          # moins, pour un audio de plus de min_duration_for_short : trop court
+  min_duration_for_short: 2.0
+  latin: true                        # au moins un mot en lettres latines (faiblesse connue, D057)
+
+storage:
+  sqlite: demo_data/hitl.sqlite      # base d'erreurs (volume partagé dans Docker)
