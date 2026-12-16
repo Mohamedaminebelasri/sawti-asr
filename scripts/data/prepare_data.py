@@ -1,9 +1,9 @@
 """Étape 1 : préparer les données (DODa, MoulSot, Casablanca) au format HF.
 
 Exemples :
-  python scripts/prepare_data.py
-  python scripts/prepare_data.py --no-moulsot          # test rapide avec DODa seul
-  python scripts/prepare_data.py --push-hub            # + envoi PRIVÉ sur le Hub (hub.repo_id)
+  python scripts/data/prepare_data.py
+  python scripts/data/prepare_data.py --no-moulsot          # test rapide avec DODa seul
+  python scripts/data/prepare_data.py --push-hub            # + envoi PRIVÉ sur le Hub (hub.repo_id)
 """
 import argparse
 import logging
