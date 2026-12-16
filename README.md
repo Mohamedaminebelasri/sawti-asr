@@ -60,3 +60,43 @@ python scripts/run_e0.py --model openai/whisper-base                    # E0 com
   `configs/data.yaml` à partir de la carte de DODa (sinon le split est aléatoire).
 - Vérifier le nom du split de test de MoulSot (`moulsot.test_split`).
 - Vérifier que Casablanca contient bien du latin (jeu code-switching).
+
+## Démo HITL
+
+Transcription de la Darija avec relecture humaine (D058) : E4c (Whisper-base + LoRA, Model Registry
+`sawti-whisper-base-e4c` v1), décodage **glouton** sur **CPU**, confiance par mot calibrée par
+température, alertes (boucle, longueur anormale, mot latin), base d'erreurs SQLite. Réglages :
+`configs/hitl.yaml`. Les jetons restent dans `secrets.env` hors du dépôt ; aucun audio ni modèle dans Git.
+
+Préparation (une fois, sur le PC) :
+
+```powershell
+$env:PYTHONPATH="src"; $env:PYTHONUTF8="1"
+python scripts/fetch_e4c.py                  # modèle -> models/e4c-v1, validation -> data/hitl
+python scripts/calibrate_hitl.py             # T sur 600 extraits de validation (~20 min CPU), déjà fait
+python scripts/hitl_e2e.py export            # 3 audios de validation -> demo_data/e2e (tests)
+```
+
+Avec Docker (Docker Desktop démarré ; mémoire de WSL limitée à 4 Go par `%USERPROFILE%\.wslconfig`) :
+
+```powershell
+docker compose up --build -d                 # API : http://localhost:8000/docs ; interface : http://localhost:7860
+docker compose down
+```
+
+Sans Docker (plan de secours : même modèle, même config, même base `demo_data/hitl.sqlite`), deux terminaux :
+
+```powershell
+$env:PYTHONPATH="src"; $env:PYTHONUTF8="1"; python -m uvicorn demo.api.app:app --port 8000
+$env:PYTHONPATH="src"; $env:PYTHONUTF8="1"; python demo/ui/app.py
+```
+
+Vérifier la démo (API, base SQLite et interface) sur les 3 audios :
+
+```powershell
+python scripts/hitl_e2e.py run --api http://localhost:8000 --ui http://localhost:7860
+```
+
+Mots : vert (confiance ≥ 0,80), orange (0,50 à 0,80), rouge (< 0,50). Une phrase est « à revoir » si son
+score (minimum des mots) est sous 0,50 ou s'il y a une alerte. À chaque « Valider », la base enregistre
+date, version du modèle, empreinte de l'audio, texte du modèle, score, alertes, texte corrigé et WER.
