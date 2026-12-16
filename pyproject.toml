@@ -1,3 +1,5 @@
+# Paquet Python sawti-asr (code dans src/sawti_asr). Installation : pip install -e .
+# Les versions des dépendances sont figées dans requirements.txt (D029).
 [build-system]
 requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
