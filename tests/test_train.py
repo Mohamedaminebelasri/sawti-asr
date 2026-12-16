@@ -135,7 +135,7 @@ def petit_projet(tmp_path_factory):
     DatasetDict({"snr_20": _audio_ds(2, "doda", 5)}).save_to_disk(str(racine / "validation_noisy"))
 
     def cfg(**train):
-        c = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml",
+        c = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml",
                         "configs/experiments/e1_fullft.yaml")
         c["model"]["name"] = str(model_dir)
         c["paths"].update(processed=str(racine / "processed"), noisy_test=str(racine / "test_noisy"),
@@ -233,7 +233,7 @@ def test_mesure_de_vitesse_et_options_de_lecture(petit_projet, tmp_path):
     assert training_arguments(cfg(), tmp_path, cuda=False).dataloader_persistent_workers is False
     assert training_arguments(c, tmp_path, cuda=False, max_steps=3).max_steps == 3
 
-    spec = importlib.util.spec_from_file_location("bench_speed", Path("scripts/bench_speed.py"))
+    spec = importlib.util.spec_from_file_location("bench_speed", Path("scripts/eval/bench_speed.py"))
     bench = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bench)
     c = cfg()
@@ -278,7 +278,7 @@ def test_e3_parametres_entraines_whisper_base():
 
     from sawti_asr.tracking.mlflow_utils import count_parameters
 
-    c = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml",
+    c = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml",
                     "configs/experiments/e3_lora.yaml")
     lora = c["lora"]
     assert lora["target_modules"] == E3_MODULES and (lora["r"], lora["alpha"]) == (16, 32)
@@ -355,7 +355,7 @@ def test_e3_lora_apprend_avec_gradient_checkpointing(petit_projet, tmp_path):
 @pytest.mark.parametrize("fichier,lr,ident", [("e3b_lora_lr5e-4.yaml", 5e-4, "E3b"),
                                              ("e3c_lora_lr2e-4.yaml", 2e-4, "E3c")])
 def test_e3b_e3c_seul_le_lr_change(fichier, lr, ident):
-    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
+    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml"]
     e3 = load_config(*base, "configs/experiments/e3_lora.yaml")
     ex = load_config(*base, f"configs/experiments/{fichier}")
     assert float(ex["train"]["learning_rate"]) == lr and float(e3["train"]["learning_rate"]) == 1e-3
@@ -371,7 +371,7 @@ def test_notebook_kaggle_separe(tmp_path):
     import importlib.util
     from pathlib import Path
 
-    spec = importlib.util.spec_from_file_location("mk", Path("scripts/make_kernel.py"))
+    spec = importlib.util.spec_from_file_location("mk", Path("scripts/kaggle/make_kernel.py"))
     mk = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mk)
     d = mk.make_kernel("sawti-run-e3b", "configs/experiments/e3b_lora_lr5e-4.yaml", dest_root=tmp_path)
@@ -399,7 +399,7 @@ def _sans(c, *cles):
 @pytest.mark.parametrize("sans_aug,avec_aug,ident", [("e1_fullft.yaml", "e2_fullft_aug.yaml", "E2"),
                                                     ("e3_lora.yaml", "e4_lora_aug.yaml", "E4")])
 def test_e2_e4_seule_l_augmentation_change(sans_aug, avec_aug, ident):
-    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
+    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml"]
     a = load_config(*base, f"configs/experiments/{sans_aug}")
     b = load_config(*base, f"configs/experiments/{avec_aug}")
     assert not a["augment"]["enabled"] and b["augment"]["enabled"]
@@ -423,7 +423,7 @@ def test_lr_a_fixer_bloque_le_lancement(tmp_path):
     exp.write_text(Path("configs/experiments/e4_lora_aug.yaml").read_text(encoding="utf-8")
                    .replace("learning_rate: 5.0e-4", "learning_rate: null"), encoding="utf-8")
     env = {**os.environ, "PYTHONPATH": "src"}
-    run = lambda *x: subprocess.run([sys.executable, "scripts/train.py", "--exp",  # noqa: E731
+    run = lambda *x: subprocess.run([sys.executable, "scripts/train/train.py", "--exp",  # noqa: E731
                                      str(exp), *x],
                                     capture_output=True, text=True, env=env, timeout=120)
     r = run("--no-tracking")
@@ -469,12 +469,12 @@ def test_check_augment_etapes_et_eval(petit_projet):
     from sawti_asr.augment.noise_bank import NoiseClip
     from sawti_asr.train.model import load_for_training
 
-    spec = importlib.util.spec_from_file_location("ca", Path("scripts/check_augment.py"))
+    spec = importlib.util.spec_from_file_location("ca", Path("scripts/augment/check_augment.py"))
     ca = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(ca)
     _, cfg = petit_projet
     c = cfg()
-    c["augment"] = load_config("configs/augment.yaml")["augment"]
+    c["augment"] = load_config("configs/augment/forte.yaml")["augment"]
     for k in ("speed", "pitch", "gain", "noise"):
         c["augment"][k]["prob"] = 1.0
     rng = np.random.default_rng(0)
@@ -500,7 +500,7 @@ def test_e2_compteurs_d_augmentation_dans_le_resume(petit_projet):
     racine, cfg = petit_projet
     out = racine / "run_aug"
     c = cfg(max_steps=2, eval_steps=2, save_steps=2)
-    c["augment"] = load_config("configs/augment.yaml")["augment"]
+    c["augment"] = load_config("configs/augment/forte.yaml")["augment"]
     c["augment"]["noise"]["prob"] = 0.0
     c["augment"]["pitch"]["prob"] = 1.0
     s = run_experiment(c, output_dir=out, tracking=False, trial=True)
@@ -512,7 +512,7 @@ def test_e2_compteurs_d_augmentation_dans_le_resume(petit_projet):
 
 def test_e4b_seul_le_lr_change():
     """E4b = E4 avec lr 2e-4 (D054) : seuls le lr et les champs qui nomment l'expérience diffèrent."""
-    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"]
+    base = ["configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml"]
     e4 = load_config(*base, "configs/experiments/e4_lora_aug.yaml")
     e4b = load_config(*base, "configs/experiments/e4b_lora_aug_lr2e-4.yaml")
     assert float(e4b["train"]["learning_rate"]) == 2e-4 and float(e4["train"]["learning_rate"]) == 5e-4
@@ -536,8 +536,8 @@ def test_e4c_et_e5_seuls_les_champs_prevus_different_d_e3b():
         ("e5_phase2", "e5", {"early_stopping_patience", "init_adapter", "learning_rate", "warmup_steps",
                              "num_train_epochs", "eval_steps", "save_steps", "keep_best_checkpoints"})]:
         a, b = _exp("e3b_lora_lr5e-4"), _exp(exp)
-        assert b.pop("augment_config") == "configs/augment_douce.yaml"
-        assert b["augment"] == load_config("configs/augment_douce.yaml")["augment"]  # remplacé, pas fusionné
+        assert b.pop("augment_config") == "configs/augment/douce.yaml"
+        assert b["augment"] == load_config("configs/augment/douce.yaml")["augment"]  # remplacé, pas fusionné
         assert b["registry"]["name"] == f"sawti-whisper-base-{ident}"
         sel = b.pop("selection", None)
         assert (sel is not None) == (ident == "e5")
@@ -556,7 +556,7 @@ def test_e4c_et_e5_seuls_les_champs_prevus_different_d_e3b():
 
 def test_les_anciennes_experiences_gardent_leur_augmentation():
     for exp in ("e2_fullft_aug", "e4_lora_aug", "e4b_lora_aug_lr2e-4"):
-        assert _exp(exp) == load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml",
+        assert _exp(exp) == load_config("configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml",
                                         f"configs/experiments/{exp}.yaml")
 
 
@@ -662,7 +662,7 @@ def test_notebook_e5_monte_la_sortie_d_e3b(tmp_path):
     import importlib.util
     from pathlib import Path
 
-    spec = importlib.util.spec_from_file_location("mk", Path("scripts/make_kernel.py"))
+    spec = importlib.util.spec_from_file_location("mk", Path("scripts/kaggle/make_kernel.py"))
     mk = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mk)
     d = mk.make_kernel("sawti-run-e5", "configs/experiments/e5_phase2.yaml", dest_root=tmp_path,
