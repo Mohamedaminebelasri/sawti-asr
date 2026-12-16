@@ -1,5 +1,5 @@
 # E4c — comme E3b + augmentation douce et nouvelle règle d'arrêt (D055).
-# Chargé par scripts/train.py après base.yaml, data.yaml et augment_douce.yaml.
+# Chargé par scripts/train/train.py après base.yaml, data.yaml et augment/douce.yaml.
 # Limite : la règle d'arrêt diffère de celle d'E3b.
 experiment_id: E4c
 description: LoRA sur whisper-base, lr 5e-4, augmentation douce, arrêt sur le WER lissé
@@ -9,7 +9,7 @@ model:
   language: ar                  # langue forcée (D007)
   task: transcribe
 
-augment_config: configs/augment_douce.yaml  # remplace configs/augment.yaml (D055)
+augment_config: configs/augment/douce.yaml  # remplace configs/augment/forte.yaml (D055)
 augment:
   enabled: true
 
