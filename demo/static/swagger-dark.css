@@ -1,0 +1,48 @@
+/* Thème sombre de Swagger UI pour la démo HITL (D058), assorti à l'interface Gradio. Aucun CDN. */
+@import url("fonts.css");
+:root { --bg: #0b0d17; --card: rgba(255,255,255,0.04); --border: rgba(255,255,255,0.09);
+  --text: #e6e8f2; --muted: #9aa0b8; --violet: #8b5cf6; --blue: #3b82f6; }
+html, body { background: radial-gradient(1200px 600px at 10% -10%, rgba(139,92,246,.18), transparent 60%),
+  radial-gradient(900px 500px at 100% 0%, rgba(59,130,246,.15), transparent 60%), var(--bg) !important; }
+body, .swagger-ui, .swagger-ui .info .title, .swagger-ui .opblock-tag, .swagger-ui table, .swagger-ui .btn,
+.swagger-ui select, .swagger-ui input, .swagger-ui textarea, .swagger-ui .model, .swagger-ui .parameter__name {
+  font-family: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif !important; color: var(--text) !important; }
+.swagger-ui .topbar { display: none; }
+.swagger-ui .wrapper { max-width: 1100px; }
+.swagger-ui .info { margin: 36px 0 24px; padding: 26px 30px; border-radius: 18px; background: var(--card);
+  border: 1px solid var(--border); backdrop-filter: blur(10px); }
+.swagger-ui .info .title { font-weight: 800; letter-spacing: -.02em;
+  background: linear-gradient(90deg, #c4b5fd, #93c5fd); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; }
+.swagger-ui .info .title small { background: linear-gradient(90deg, var(--violet), var(--blue)) !important;
+  -webkit-text-fill-color: #fff; border-radius: 999px; }
+.swagger-ui .info p, .swagger-ui .info li, .swagger-ui .markdown p, .swagger-ui .renderedMarkdown p,
+.swagger-ui .opblock-description-wrapper p, .swagger-ui .opblock-tag small, .swagger-ui .parameter__type,
+.swagger-ui .response-col_description, .swagger-ui .tab li, .swagger-ui .opblock .opblock-summary-description,
+.swagger-ui label, .swagger-ui .model-title, .swagger-ui .prop-type, .swagger-ui .response-col_status,
+.swagger-ui .col_header, .swagger-ui .parameter__in { color: var(--muted) !important; }
+.swagger-ui .info a, .swagger-ui a.nostyle { color: #a5b4fc !important; }
+.swagger-ui .opblock-tag { border-bottom: 1px solid var(--border) !important; font-weight: 700; }
+.swagger-ui .opblock-tag:hover { background: rgba(255,255,255,.03); }
+.swagger-ui .opblock { border-radius: 14px !important; background: var(--card) !important; border: 1px solid var(--border) !important;
+  box-shadow: 0 8px 30px rgba(0,0,0,.25) !important; overflow: hidden; }
+.swagger-ui .opblock .opblock-summary { border: none !important; }
+.swagger-ui .opblock .opblock-summary-path, .swagger-ui .opblock .opblock-summary-path a { color: var(--text) !important; }
+.swagger-ui .opblock .opblock-summary-method { border-radius: 8px; font-weight: 700; min-width: 76px; }
+.swagger-ui .opblock.opblock-post .opblock-summary-method { background: linear-gradient(90deg, var(--violet), var(--blue)); }
+.swagger-ui .opblock.opblock-get .opblock-summary-method { background: #0ea5a4; }
+.swagger-ui .opblock .opblock-section-header { background: rgba(255,255,255,.03) !important; box-shadow: none !important; }
+.swagger-ui .opblock .opblock-section-header h4 { color: var(--text) !important; }
+.swagger-ui .opblock-body pre, .swagger-ui .highlight-code pre, .swagger-ui .microlight,
+.swagger-ui .model-box, .swagger-ui section.models .model-container { background: #11142a !important; border-radius: 10px; }
+.swagger-ui section.models { border: 1px solid var(--border) !important; border-radius: 14px; background: var(--card); }
+.swagger-ui section.models h4, .swagger-ui .model { color: var(--text) !important; }
+.swagger-ui input[type=text], .swagger-ui input[type=file], .swagger-ui textarea, .swagger-ui select {
+  background: #11142a !important; border: 1px solid var(--border) !important; color: var(--text) !important; border-radius: 8px; }
+.swagger-ui .btn { border-radius: 10px; border-color: var(--border) !important; background: transparent; }
+.swagger-ui .btn.execute { background: linear-gradient(90deg, var(--violet), var(--blue)) !important; border: none !important; color: #fff !important; }
+.swagger-ui .btn.try-out__btn { color: #c4b5fd !important; border-color: rgba(139,92,246,.5) !important; }
+.swagger-ui table thead tr td, .swagger-ui table thead tr th { border-bottom: 1px solid var(--border) !important; color: var(--muted) !important; }
+.swagger-ui .scheme-container { background: transparent !important; box-shadow: none !important; }
+.swagger-ui svg:not(:root) { fill: var(--muted); }
+.swagger-ui .responses-inner h4, .swagger-ui .responses-inner h5 { color: var(--text) !important; }
