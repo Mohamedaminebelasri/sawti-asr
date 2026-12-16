@@ -1,7 +1,7 @@
 """Démo HITL (D058) de bout en bout, dans le même processus (API FastAPI + vrai modèle E4c sur CPU),
 sur 3 audios de validation (propre, bruité, code-switching).
 
-Ignoré si le modèle (models/e4c-v1) ou les audios (demo_data/e2e, `python scripts/hitl_e2e.py export`)
+Ignoré si le modèle (models/e4c-v1) ou les audios (demo_data/e2e, `python scripts/hitl/hitl_e2e.py export`)
 sont absents : aucun audio dans Git. Durée : environ 1 min sur le PC (chargement du modèle compris).
 """
 import json
@@ -12,7 +12,7 @@ import pytest
 E2E = Path("demo_data/e2e")
 pytestmark = pytest.mark.skipif(
     not (Path("models/e4c-v1/model/model.safetensors").exists() and (E2E / "references.json").exists()),
-    reason="modèle ou audios de bout en bout absents (scripts/fetch_e4c.py, scripts/hitl_e2e.py export)")
+    reason="modèle ou audios de bout en bout absents (scripts/hitl/fetch_e4c.py, scripts/hitl/hitl_e2e.py export)")
 
 
 @pytest.fixture(scope="module")
