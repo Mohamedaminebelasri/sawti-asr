@@ -783,6 +783,37 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
   D052) contre un seul pour le full fine-tuning (1e-5, D004). La comparaison avantage donc un peu LoRA
   (E3b, E4) face à E1 v2 et E2.
 
+### Limite : le français (D057)
+
+Décision D057 : la convention D002 reste (Darija en lettres arabes, français en lettres latines). Les modèles
+se trompent nettement plus sur les mots français que sur le reste ; c'est une limite du projet.
+Tous les chiffres viennent du jeu `test_cs_moulsot` (194 extraits, 4 626 mots dont 399 latins, soit 8,6 % de latin
+dans la référence ; source : section « Code-switching : PIER et bascules (D040) » ci-dessus).
+
+| Mesure (test CS) | E1 v2 (glouton) | E4c glouton | E4c faisceau-225 |
+|---|---|---|---|
+| WER du jeu | 0,619 [0,593–0,652] | 0,564 [0,543–0,585] | 0,541 [0,519–0,563] |
+| PIER (mots latins) | 0,892 [0,832–0,949] | 0,885 [0,822–0,939] | 0,877 [0,813–0,938] |
+| Mots latins produits / mots latins de la référence | 147 / 399 | 189 / 399 | 134 / 399 |
+| Part de latin dans la prédiction (référence : 8,6 %) | 3,3 % [2,5–4,3] | non notée | non notée |
+| Latin produit correct | 59 / 147 = 40,1 % | 68 / 189 = 36,0 % | 68 / 134 = 50,7 % |
+| Erreur aux bascules / ailleurs | 0,736 / 0,598 | 0,717 / 0,537 | 0,723 / 0,508 |
+
+Sources : E1 v2, tableau de la section D040 ; E4c glouton, section « E4c (LoRA + augmentation douce, arrêt
+lissé) (D055) » (WER du tableau, PIER, bascules, latin produit) ; E4c faisceau-225, section « Second essai : faisceau
+avec le plafond du glouton (225 jetons) (D056) » et run MLflow `b8db198ed6d94b5db866afb8ca36b891`
+(`analyses/analyse_test_glouton_beam5_cap225.csv`). Le dénominateur de « latin produit correct » est le nombre de mots
+latins produits.
+
+Lecture : le PIER reste autour de 0,88 à 0,89 pour tous ces modèles, bien au-dessus du WER du jeu (0,54 à 0,62) :
+ni LoRA, ni l'augmentation, ni le faisceau n'ont amélioré la reconnaissance des mots français (les IC se chevauchent).
+Les modèles écrivent moins de latin que la référence ; le faisceau en écrit encore moins, mais plus juste. L'erreur aux
+bascules arabe ↔ latin reste plus haute qu'ailleurs.
+Pourquoi on ne change pas la convention : le cahier des charges demande le code-switching et son évaluation ; tout
+écrire en arabe obligerait à refaire les données, les jeux de test figés et tous les entraînements avant la semaine 13.
+Limites de la mesure : petit jeu (194 extraits) ; références produites par Gemini (D013) ; un mot emprunté écrit
+en arabe compte comme arabe (D040).
+
 ## 11. Perspectives
 
 - Pseudo-étiquetage : un gros modèle transcrit de l'audio non étiqueté pour entraîner le petit
