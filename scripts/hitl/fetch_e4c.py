@@ -1,7 +1,7 @@
 """Prépare la démo HITL sur le PC (D058), sur CPU : modèle E4c, validation, validation bruitée.
 
-  python scripts/fetch_e4c.py                 # tout
-  python scripts/fetch_e4c.py --skip-noisy    # sans la validation bruitée (pas besoin d'ESC-50)
+  python scripts/hitl/fetch_e4c.py                 # tout
+  python scripts/hitl/fetch_e4c.py --skip-noisy    # sans la validation bruitée (pas besoin d'ESC-50)
 
 1. Modèle : Model Registry `sawti-whisper-base-e4c` (version de configs/hitl.yaml), poids LoRA déjà
    fusionnés -> models/e4c-v<version>/ (hors Git). Le registre n'est pas modifié.
