@@ -2,7 +2,7 @@
 
 Chaque phrase d'un jeu propre est mélangée à un bruit ESC-50, à chaque SNR
 (20/10/5/0 dB), avec une graine fixe : les jeux sont identiques d'une session à
-l'autre. Ils ne sont pas stockés sur le Hub : scripts/fetch_data.py les reconstruit.
+l'autre. Ils ne sont pas stockés sur le Hub : scripts/data/fetch_data.py les reconstruit.
 
   test       : test_clean_doda + bruits du fold de test (5)  -> paths.noisy_test
   validation : validation      + bruits des folds 1-4        -> paths.noisy_validation
