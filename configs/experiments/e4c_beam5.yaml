@@ -1,6 +1,6 @@
 # E4c-beam5 — évaluation d'E4c (modèle « production ») avec un décodage amélioré (D056).
-# Aucun entraînement. Chargé par scripts/eval_decoding.py après base.yaml et data.yaml.
-# Sources : Whisper-LM (arXiv 2503.23542) ; docs/rapport_recherche_2026-12-01.md.
+# Aucun entraînement. Chargé par scripts/eval/eval_decoding.py après base.yaml et data.yaml.
+# Sources : Whisper-LM (arXiv 2503.23542) ; docs/rapport/rapport_recherche_2026-12-01.md.
 experiment_id: E4c-beam5
 description: E4c (registre v1) évalué en faisceau de 5, anti-répétition 4-grammes
 
