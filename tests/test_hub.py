@@ -1,3 +1,5 @@
+"""Tests du rechargement des données depuis le Hub, sans téléchargement (dossier local déjà présent, ou dépôt absent)."""
+
 from sawti_asr.data.hub import ensure_processed
 
 
