@@ -1,7 +1,7 @@
 """Évalue E4c (modèle « production ») avec un décodage amélioré, sans entraînement (D056).
 
-  python scripts/eval_decoding.py --exp configs/experiments/e4c_beam5.yaml --output-dir /kaggle/working/beam5
-  python scripts/eval_decoding.py --exp ... --max-eval-samples 50 --no-tracking   # essai rapide
+  python scripts/eval/eval_decoding.py --exp configs/experiments/e4c_beam5.yaml --output-dir /kaggle/working/beam5
+  python scripts/eval/eval_decoding.py --exp ... --max-eval-samples 50 --no-tracking   # essai rapide
 
 1. Charge le modèle depuis le Model Registry (version et run vérifiés ; registre inchangé).
 2. Glouton sur la validation propre complète : doit redonner le WER d'E4c (± tolerance), sinon arrêt.
