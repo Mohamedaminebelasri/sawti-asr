@@ -10,7 +10,7 @@ Usage prévu (étape d'entraînement) :
     audio = aug.augment_audio(audio)                # dans la préparation d'un exemple
     feats = aug.spec_augment(feats, n_frames)       # après processor.feature_extractor
 
-Réglages : configs/augment.yaml (interrupteur augment.enabled).
+Réglages : configs/augment/forte.yaml (interrupteur augment.enabled).
 Les paramètres réellement appliqués au dernier appel sont dans `aug.last`.
 """
 from __future__ import annotations
