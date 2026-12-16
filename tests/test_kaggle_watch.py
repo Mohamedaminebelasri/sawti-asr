@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-spec = importlib.util.spec_from_file_location("kaggle_watch", Path("scripts/kaggle_watch.py"))
+spec = importlib.util.spec_from_file_location("kaggle_watch", Path("scripts/kaggle/kaggle_watch.py"))
 kw = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(kw)
 
