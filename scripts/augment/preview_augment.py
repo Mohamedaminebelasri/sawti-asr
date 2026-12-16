@@ -3,9 +3,9 @@
 Pour chaque exemple : <i>_original.wav et <i>_augmente.wav, plus un résumé
 (texte, vitesse, pitch, SNR, bruit) dans resume.txt.
 
-  python scripts/preview_augment.py                       # 5 exemples du train
-  python scripts/preview_augment.py --n 10 --out results/preview_augment
-Nécessite data/processed (python scripts/fetch_data.py) et ESC-50 dans data/ESC-50.
+  python scripts/augment/preview_augment.py                       # 5 exemples du train
+  python scripts/augment/preview_augment.py --n 10 --out results/preview_augment
+Nécessite data/processed (python scripts/data/fetch_data.py) et ESC-50 dans data/ESC-50.
 """
 import argparse
 import logging
@@ -23,7 +23,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--configs", nargs="+", default=[
-        "configs/base.yaml", "configs/data.yaml", "configs/augment.yaml"])
+        "configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml"])
     ap.add_argument("--n", type=int, default=5)
     ap.add_argument("--out", default="results/preview_augment")
     args = ap.parse_args()
