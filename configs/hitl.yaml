@@ -1,10 +1,10 @@
 # Démo HITL (D058) : E4c, décodage GLOUTON uniquement, CPU. Valeurs validées par Amine le 16/12/2026.
-# T est écrit par scripts/calibrate_hitl.py (sous-ensemble fixe de 600 extraits de validation ; rien sur le test).
+# T est écrit par scripts/hitl/calibrate_hitl.py (sous-ensemble fixe de 600 extraits de validation ; rien sur le test).
 model:
   registry: sawti-whisper-base-e4c   # Model Registry (poids LoRA fusionnés), jamais modifié
   version: "1"
   run_id: e5e2718b4669467b8b6570b2138250a2
-  local_dir: models/e4c-v1           # hors Git ; rempli par scripts/fetch_e4c.py
+  local_dir: models/e4c-v1           # hors Git ; rempli par scripts/hitl/fetch_e4c.py
   base_processor: openai/whisper-base
   language: ar                       # D007
   task: transcribe
@@ -15,7 +15,7 @@ data:                                # hors Git (data/ est ignoré)
   validation_noisy: data/hitl/validation_noisy
 
 calibration:
-  temperature: 0.982                  # écrit par scripts/calibrate_hitl.py
+  temperature: 0.982                  # écrit par scripts/hitl/calibrate_hitl.py
   n_bins: 15                         # ECE : 15 cases de même largeur
   subset: validation_subset          # 600 extraits, empreinte dans eval/manifests/empreintes.tsv
 
