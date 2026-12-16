@@ -586,9 +586,9 @@ Code-switching (test CS) : PIER 0,877 [0,813–0,938] (glouton 0,885) ; erreur a
 moins de latin, aussi juste en nombre, sans mieux reconnaître les mots français (PIER inchangé à l'IC près).
 Coûts : glouton validation propre 83 s, bruitée 341 s ; faisceau validation complète 973 s (2,3 fois le glouton) ; test en
 faisceau 1 484 s (2,1 fois les 710 s du glouton) ; commande 3 031 s ; pic GPU 1,95 Go.
-Limites : deux décodages comparés sur la même validation (léger biais de sélection ; le test n'a servi à aucun choix) ; le
-tableau d'analyse n'a pas été ajouté au run MLflow (mlflow absent du PC le 05/12) : fichiers
-`analyse_test_glouton_beam5_cap225.csv` et `analyse_validation_glouton_beam5_cap225.txt` dans la sortie locale du notebook.
+Limites : deux décodages comparés sur la même validation (léger biais de sélection ; le test n'a servi à aucun choix).
+Analyses dans MLflow (ajoutées le 16/12/2026) : `analyses/analyse_test_glouton_beam5_cap225.csv` et
+`analyses/analyse_validation_glouton_beam5_cap225.txt`.
 
 ### Modèle « production » (D025, sur la validation)
 
