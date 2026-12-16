@@ -1,6 +1,6 @@
 """Analyse du code-switching (D040) sur des prédictions déjà calculées, sur CPU.
 
-  python scripts/cs_switch_analysis.py kaggle/output/run15/results/e0 kaggle/output/run19/results/e1 \
+  python scripts/eval/cs_switch_analysis.py kaggle/output/run15/results/e0 kaggle/output/run19/results/e1 \
       --labels E0 E1-v1 --out results/cs_analysis.csv
 
 Pour chaque dossier : lit <prefix><jeu>_predictions.csv (jeu : test_cs_moulsot par défaut)
