@@ -5,6 +5,10 @@ services:
     build:
       context: .
       dockerfile: demo/api/Dockerfile
+    environment:
+      # Base SQLite : celle de configs/hitl.yaml (volume partagé). Le test de bout en bout met
+      # HITL_E2E_DB=/tmp/... pour écrire dans une base temporaire du conteneur (scripts/hitl/hitl_e2e.py docker).
+      HITL_DB: ${HITL_E2E_DB:-demo_data/hitl.sqlite}
     ports:
       - "8000:8000"
     volumes:
