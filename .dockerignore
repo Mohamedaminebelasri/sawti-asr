@@ -5,4 +5,5 @@
 !configs/hitl.yaml
 !configs/data.yaml
 !demo/
+!eval/hitl/
 **/__pycache__
