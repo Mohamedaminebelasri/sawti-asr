@@ -1,5 +1,5 @@
 # Démo HITL (D058) : docker compose up --build   puis http://localhost:7860 (Swagger : http://localhost:8000/docs)
-# Avant : python scripts/fetch_e4c.py (modèle dans models/) et T calibrée dans configs/hitl.yaml.
+# Avant : python scripts/hitl/fetch_e4c.py (modèle dans models/) et T calibrée dans configs/hitl.yaml.
 services:
   api:
     build:
