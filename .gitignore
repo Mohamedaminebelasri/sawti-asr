@@ -20,3 +20,8 @@ secrets.env
 sawti-secrets/
 # Guide personnel, hors Git (D039)
 07_guide_nouveau_projet.md
+
+# Démo HITL (D058) : modèle téléchargé et base SQLite, hors Git
+/models/
+/demo_data/
+/results/
