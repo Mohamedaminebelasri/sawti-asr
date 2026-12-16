@@ -13,6 +13,8 @@ RUN pip install --no-deps .
 COPY configs/hitl.yaml configs/data.yaml ./configs/
 COPY demo/__init__.py ./demo/
 COPY demo/api ./demo/api
+COPY demo/static ./demo/static
+COPY eval/hitl ./eval/hitl
 EXPOSE 8000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=120s --retries=12 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"
