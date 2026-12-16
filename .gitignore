@@ -1,6 +1,8 @@
+# Fichiers que Git ne suit pas : données, modèles, sorties d'entraînement et d'évaluation, secrets,
+# caches. Aucun audio ni jeton dans Git (consignes de l'agent, règle 7). Seul le PDF du dossier technique est suivi.
 /data/
 mlruns/
-# Checkpoints d'entraînement (scripts/train.py)
+# Checkpoints d'entraînement (scripts/train/train.py)
 /checkpoints/
 __pycache__/
 *.egg-info/
@@ -10,7 +12,7 @@ __pycache__/
 CONTEXTE.md
 prompt_projet.md
 *.pdf
-!docs/Sawti-ASR_dossier_technique.pdf
+!docs/rapport/Sawti-ASR_dossier_technique.pdf
 
 # Sorties Kaggle téléchargées (kaggle kernels output)
 kaggle/output/
