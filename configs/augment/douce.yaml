@@ -1,5 +1,5 @@
-# Augmentation « douce » (D055), pour E4c et E5. Remplace configs/augment.yaml (E2, E4, E4b),
-# qui n'est pas modifié : l'expérience la choisit par `augment_config` (scripts/train.py).
+# Augmentation « douce » (D055), pour E4c et E5. Remplace configs/augment/forte.yaml (E2, E4, E4b),
+# qui n'est pas modifié : l'expérience la choisit par `augment_config` (scripts/train/train.py).
 # Train seulement, jamais validation ni test. Dossier ESC-50 et fold de test : data.yaml.
 augment:
   enabled: true
