@@ -26,14 +26,14 @@ def _noises(folds=(1, 2, 3, 4), per_fold=3):
 
 
 def _cfg(**probs):
-    cfg = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml")
+    cfg = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml")
     for name in ("speed", "pitch", "gain", "noise"):
         cfg["augment"][name]["prob"] = probs.get(name, 0.0)
     return cfg
 
 
 def test_config_charge_et_folds_sans_fold_de_test():
-    cfg = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment.yaml")
+    cfg = load_config("configs/base.yaml", "configs/data.yaml", "configs/augment/forte.yaml")
     assert cfg["noise"]["test_fold"] not in cfg["augment"]["noise"]["folds"]
 
 
@@ -227,7 +227,7 @@ def test_compteurs_ecrits_et_additionnes(tmp_path, monkeypatch):
 
 # ------------------------------------------------------------------ augmentation douce (D055)
 def _douce():
-    return load_config("configs/base.yaml", "configs/data.yaml", "configs/augment_douce.yaml")
+    return load_config("configs/base.yaml", "configs/data.yaml", "configs/augment/douce.yaml")
 
 
 def test_augmentation_douce_une_seule_transformation():
