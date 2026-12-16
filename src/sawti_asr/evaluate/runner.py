@@ -1,6 +1,6 @@
 """Transcription et évaluation d'un modèle Whisper sur des jeux d'évaluation.
 
-Utilisé par E0 (scripts/run_e0.py) et, après l'entraînement, par scripts/train.py :
+Utilisé par E0 (scripts/train/run_e0.py) et, après l'entraînement, par scripts/train/train.py :
 même décodage (langue forcée, max_new_tokens) et mêmes métriques pour tous les runs.
 """
 from __future__ import annotations
