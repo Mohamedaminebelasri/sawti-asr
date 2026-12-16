@@ -4,8 +4,8 @@
   validation : chaque phrase de la validation + un bruit ESC-50 des folds 1-4 (jamais le 5)
 à chaque SNR (20/10/5/0 dB). Toutes les expériences réutilisent ces fichiers.
 
-  python scripts/build_test_sets.py                      # les deux
-  python scripts/build_test_sets.py --only validation    # un seul
+  python scripts/data/build_test_sets.py                      # les deux
+  python scripts/data/build_test_sets.py --only validation    # un seul
 """
 import argparse
 import logging
