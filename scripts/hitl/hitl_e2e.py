@@ -1,7 +1,7 @@
 """Test de bout en bout de la démo HITL (D058) sur 3 audios de VALIDATION (propre, bruité, code-switching).
 
-  python scripts/hitl_e2e.py export                                  # écrit demo_data/e2e/*.wav (hors Git)
-  python scripts/hitl_e2e.py run --api http://localhost:8000 --ui http://localhost:7860
+  python scripts/hitl/hitl_e2e.py export                                  # écrit demo_data/e2e/*.wav (hors Git)
+  python scripts/hitl/hitl_e2e.py run --api http://localhost:8000 --ui http://localhost:7860
 
 « run » envoie chaque audio à l'API (/transcribe), valide avec la référence comme correction
 (/validate), vérifie que la base SQLite a une ligne de plus par audio, puis passe un audio par
