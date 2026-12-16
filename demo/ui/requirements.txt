@@ -1,0 +1,3 @@
+# Interface Gradio de la démo HITL (D058) : versions vérifiées sur le PC le 16/12/2026.
+gradio==6.17.3
+requests==2.34.2
