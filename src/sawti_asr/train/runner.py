@@ -128,7 +128,7 @@ def _write_json(path: Path, data: dict) -> None:
 
 def training_arguments(cfg: dict, output_dir: Path, cuda: bool, **overrides):
     """Arguments du Trainer tirés de la config ; `overrides` remplace un argument
-    (mesure de vitesse : scripts/bench_speed.py)."""
+    (mesure de vitesse : scripts/eval/bench_speed.py)."""
     from transformers import Seq2SeqTrainingArguments
 
     tc = cfg["train"]
@@ -190,7 +190,7 @@ def run_experiment(cfg: dict, output_dir: str | Path | None = None, resume: bool
         return _read_json(done)
 
     if torch.cuda.device_count() > 1:
-        raise RuntimeError("Plusieurs GPU visibles : lancer par scripts/train.py, qui force "
+        raise RuntimeError("Plusieurs GPU visibles : lancer par scripts/train/train.py, qui force "
                            "CUDA_VISIBLE_DEVICES=0 avant d'importer torch (D037).")
     cuda = torch.cuda.is_available()
     device = "cuda" if cuda else "cpu"
