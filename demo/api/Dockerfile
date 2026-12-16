@@ -1,5 +1,5 @@
 # API de la démo HITL (D058) : E4c en glouton sur CPU. Construit depuis la racine du dépôt.
-# Le modèle n'est PAS dans l'image : models/ est monté en lecture seule (scripts/fetch_e4c.py).
+# Le modèle n'est PAS dans l'image : models/ est monté en lecture seule (scripts/hitl/fetch_e4c.py).
 FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 PYTHONUTF8=1 PIP_NO_CACHE_DIR=1 \
     HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 TRANSFORMERS_VERBOSITY=error
