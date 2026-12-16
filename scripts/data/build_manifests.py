@@ -1,10 +1,10 @@
 """Écrit les empreintes des jeux d'évaluation dans eval/manifests/ (fichiers versionnés).
 
 À lancer UNE fois, quand les jeux sont figés (puis seulement après une décision
-écrite dans docs/DECISIONS.md). Ensuite, scripts/fetch_data.py vérifie à chaque
+écrite dans docs/decisions/DECISIONS.md). Ensuite, scripts/data/fetch_data.py vérifie à chaque
 session que les jeux reconstruits ont exactement les mêmes empreintes.
 
-  python scripts/build_manifests.py
+  python scripts/data/build_manifests.py
 """
 import argparse
 
