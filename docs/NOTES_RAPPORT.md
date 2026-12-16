@@ -661,6 +661,31 @@ Validation bruitée reconstruite sous Windows (ESC-50 folds 1-4) : extraits iden
 360 sur 1 361 (20 / 10 / 5 / 0 dB), même texte, même bruit, même durée ; écart probable d'arrondi au
 rééchantillonnage d'ESC-50 (non vérifié). La démo n'utilise qu'un extrait identique.
 
+Présentation refaite le 16/12/2026 (logique, seuils et base inchangés) : thème sombre, mots en pastilles,
+jauge du score, onglet « Historique » (GET /history), Swagger sombre groupé par tags, tout servi en local.
+Légende de l'interface : précision des mots par couleur sur la validation, lue dans
+`eval/hitl/calibration_couleurs.csv` (versionné, produit par `scripts/calibrate_hitl.py` à partir de
+`calibration_mots.csv` ; mêmes valeurs que le run MLflow `d5c416498e5045099016f03812b6fdf8`) :
+
+| Couleur | Mots | Précision | Confiance moyenne |
+|---|---|---|---|
+| vert | 2 674 | 82,9 % | 0,937 |
+| orange | 1 828 | 46,6 % | 0,645 |
+| rouge | 1 769 | 18,5 % | 0,334 |
+
+Nouveau test de bout en bout (mêmes 3 audios, mêmes textes et scores qu'avant : 0,496 / 0,374 / 0,484) :
+
+| Mode | Temps de réponse par audio | RAM au pic |
+|---|---|---|
+| Sans Docker (adresse 127.0.0.1) | 1,49 à 2,13 s | non mesurée cette fois |
+| Docker, CDN bloqués dans les conteneurs | 1,41 à 2,18 s | API 463 Mo, Gradio 130 Mo |
+
+Avec `127.0.0.1` au lieu de `localhost`, l'attente fixe d'environ 2 s du mode sans Docker disparaît : elle venait
+bien de la résolution de `localhost` (mesure indirecte). Test hors ligne : dans les conteneurs, cdn.jsdelivr.net,
+unpkg.com, fonts.googleapis.com, fonts.gstatic.com, cdnjs.cloudflare.com, huggingface.co et api.gradio.app
+pointent vers 0.0.0.0 (CDN injoignable vérifié depuis le conteneur) ; dans le navigateur, l'interface fait
+106 requêtes et Swagger 6, toutes vers 127.0.0.1 ; polices Inter et IBM Plex Sans Arabic chargées.
+
 ### Analyse d'E3 et nouveau plan pour LoRA (D052)
 
 - E3 (lr 1e-3) s'est arrêté à 1,76 époque, avec un WER du sous-ensemble très instable (0,638 → 0,762
