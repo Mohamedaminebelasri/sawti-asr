@@ -1,11 +1,11 @@
 """Début de session : recharge data/processed depuis le Hub, puis les jeux bruités.
 
 À lancer au début de chaque session Kaggle/Colab, avant les expériences :
-  python scripts/fetch_data.py
+  python scripts/data/fetch_data.py
 1) data/processed absent -> rechargé depuis le Hub (dataset privé hub.repo_id).
 2) data/processed présent -> reconstruit ceux des jeux bruités qui manquent :
    data/test_noisy (fold 5) et data/validation_noisy (folds 1-4), via
-   scripts/build_test_sets.py (graine fixe : identiques d'une session à l'autre).
+   scripts/data/build_test_sets.py (graine fixe : identiques d'une session à l'autre).
 3) vérifie les empreintes des jeux d'évaluation (eval/manifests/) : arrêt avec un
    message clair si un jeu a changé.
 Ne fait rien de plus si le dataset n'est pas (encore) sur le Hub.
@@ -56,7 +56,7 @@ def main():
         sys.exit(f"ERREUR : {e}")
     if etat == "absent":
         print(f"Empreintes : aucune encore dans {cfg['paths']['manifests']}/ "
-              "(à créer une fois avec scripts/build_manifests.py)")
+              "(à créer une fois avec scripts/data/build_manifests.py)")
     else:
         print("Empreintes : OK, les jeux d'évaluation sont identiques aux manifestes")
 
