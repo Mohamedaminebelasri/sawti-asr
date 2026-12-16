@@ -1,3 +1,5 @@
+# E0 : Whisper-base zero-shot, sans entraînement, sur tous les jeux de test.
+# Lancé par scripts/train/run_e0.py après base.yaml et data.yaml.
 experiment_id: E0
 description: Whisper zero-shot (sans entraînement)
 model:
