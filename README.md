@@ -6,13 +6,45 @@ de test (propre, bruité, code-switching), suivi et registre de modèles avec ML
 
 Projet d'initiation 4A, filière IA, ENSAM Meknès. Encadrants : Pr. Hosni, Pr. Menaoui.
 
-## État : semaine 1
+## Résultats (jeux de test, WER)
+
+Modèle « production » : **E4c** (Whisper-base + LoRA + augmentation douce, D055), choisi sur la validation (D025).
+Référence : E1 v2 (full fine-tuning). Le gain se lit par rapport à E1, avec son intervalle de confiance (D034).
+
+| Jeu de test | E0 zero-shot | E1 v2 (glouton) | E4c (glouton) | E4c (faisceau 5, 225 jetons) | Gain E4c faisceau sur E1 v2 [IC 95 %] |
+|---|---|---|---|---|---|
+| Propre (DODa) | 1,336 | 0,481 | 0,390 | 0,364 | +24,3 % [+22,0 ; +26,8] |
+| Spontané (MoulSot) | 1,189 | 0,609 | 0,544 | 0,514 | +15,6 % [+14,0 ; +17,3] |
+| Code-switching | 1,405 | 0,619 | 0,564 | 0,541 | +12,6 % [+9,5 ; +16,3] |
+| Externe (Casablanca) | 1,461 | 0,741 | 0,705 | 0,655 | +11,5 % [+10,3 ; +13,1] |
+| Bruité 20 / 10 / 5 / 0 dB | 1,530 / 1,668 / 1,784 / 2,190 | 0,532 / 0,616 / 0,699 / 0,794 | 0,436 / 0,497 / 0,574 / 0,680 | 0,394 / 0,455 / 0,524 / 0,624 | +25,8 / +26,1 / +25,1 / +21,4 % |
+
+Le gain sur E1 v2 mélange modèle et décodage (E1 v2 est en glouton). Sources, CER et détails :
+`docs/rapport/NOTES_RAPPORT.md` (sections E0, E1 v2, D055, D056) et `docs/suivi/ETAT.md`.
+
+## Carte du dépôt
+
+| Dossier | Contenu |
+|---|---|
+| `src/sawti_asr/` | le code du paquet : données, augmentation, évaluation, entraînement, suivi MLflow, démo HITL |
+| `configs/` | réglages YAML : `base.yaml`, `data.yaml`, `hitl.yaml`, `augment/` (forte, douce), `experiments/` (E0 à E5) |
+| `scripts/` | points d'entrée : `data/`, `train/`, `eval/`, `augment/`, `kaggle/`, `hitl/` |
+| `kaggle/` | lanceur Kaggle des expériences : `sawti_run.ipynb` + `kernel-metadata.json` |
+| `notebooks/` | `reproductibles/` (à venir, D046), `exploration/` (écoute, analyse, preview), `archive/` (présentation semaine 1) |
+| `demo/` | démo HITL : API FastAPI, interface Gradio, polices et Swagger UI en local |
+| `eval/` | empreintes versionnées des jeux d'évaluation (`manifests/`) et tableau de la démo (`hitl/`) |
+| `tests/` | tests rapides, sans GPU ni téléchargement : `pytest -q` |
+| `docs/` | index (`docs/README.md`), décisions, suivi (état, écoute), rapport |
+
+Non suivis par Git : `data/`, `models/`, `results/`, `demo_data/`, `checkpoints/`, `kaggle/output/`.
+
+## Pipeline de données (étapes 1 à 3, semaine 1)
 
 | Étape | Script | Sortie |
 |---|---|---|
-| 1. Préparer les données | `scripts/prepare_data.py` | `data/processed/` |
-| 2. Construire les tests bruités | `scripts/build_test_sets.py` | `data/test_noisy/` |
-| 3. E0 Whisper zero-shot | `scripts/run_e0.py` | `results/e0/` + run MLflow |
+| 1. Préparer les données | `scripts/data/prepare_data.py` | `data/processed/` |
+| 2. Construire les tests bruités | `scripts/data/build_test_sets.py` | `data/test_noisy/` |
+| 3. E0 Whisper zero-shot | `scripts/train/run_e0.py` | `results/e0/` + run MLflow |
 
 ## Données
 
@@ -43,15 +75,25 @@ export MLFLOW_TRACKING_USERNAME=<user>
 export MLFLOW_TRACKING_PASSWORD=<jeton DagsHub>
 ```
 
-## Lancer la semaine 1
+## Lancer le pipeline de données et E0
 
 ```bash
 pytest -q                                              # tests rapides
-python scripts/prepare_data.py --no-moulsot            # 1er essai avec DODa seul
-python scripts/prepare_data.py                         # version complète
-python scripts/build_test_sets.py
-python scripts/run_e0.py --model openai/whisper-tiny --max-samples 50   # essai
-python scripts/run_e0.py --model openai/whisper-base                    # E0 complet
+python scripts/data/prepare_data.py --no-moulsot            # 1er essai avec DODa seul
+python scripts/data/prepare_data.py                         # version complète
+python scripts/data/build_test_sets.py
+python scripts/train/run_e0.py --model openai/whisper-tiny --max-samples 50   # essai
+python scripts/train/run_e0.py --model openai/whisper-base                    # E0 complet
+```
+
+## Lancer une expérience sur Kaggle (E1 à E5)
+
+Les entraînements tournent sur Kaggle (GPU T4), jamais sur le PC (D045). Le lanceur clone `main` au démarrage.
+
+```bash
+python scripts/kaggle/make_kernel.py --slug sawti-run-e3b --exp configs/experiments/e3b_lora_lr5e-4.yaml
+python scripts/kaggle/kaggle_watch.py lancer --kernel <owner>/<slug> --kernel-dir kaggle/output/<slug> \
+    --state-dir kaggle/output/attente-<slug>       # file d'attente gérée selon D049
 ```
 
 ## À faire avant les vraies expériences
@@ -72,9 +114,9 @@ Préparation (une fois, sur le PC) :
 
 ```powershell
 $env:PYTHONPATH="src"; $env:PYTHONUTF8="1"
-python scripts/fetch_e4c.py                  # modèle -> models/e4c-v1, validation -> data/hitl
-python scripts/calibrate_hitl.py             # T sur 600 extraits de validation (~20 min CPU), déjà fait
-python scripts/hitl_e2e.py export            # 3 audios de validation -> demo_data/e2e (tests)
+python scripts/hitl/fetch_e4c.py                  # modèle -> models/e4c-v1, validation -> data/hitl
+python scripts/hitl/calibrate_hitl.py             # T sur 600 extraits de validation (~20 min CPU), déjà fait
+python scripts/hitl/hitl_e2e.py export            # 3 audios de validation -> demo_data/e2e (tests)
 ```
 
 Avec Docker (Docker Desktop démarré ; mémoire de WSL limitée à 4 Go par `%USERPROFILE%\.wslconfig`) :
@@ -94,7 +136,7 @@ $env:PYTHONPATH="src"; $env:PYTHONUTF8="1"; python demo/ui/app.py
 Vérifier la démo (API, base SQLite et interface) sur les 3 audios :
 
 ```powershell
-python scripts/hitl_e2e.py run --api http://127.0.0.1:8000 --ui http://127.0.0.1:7860
+python scripts/hitl/hitl_e2e.py run --api http://127.0.0.1:8000 --ui http://127.0.0.1:7860
 ```
 
 Mots : vert (confiance ≥ 0,80), orange (0,50 à 0,80), rouge (< 0,50). Une phrase est « à revoir » si son
