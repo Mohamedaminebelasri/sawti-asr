@@ -1,0 +1,8 @@
+# Contexte Docker de la démo HITL : seulement src/, configs/ et demo/.
+*
+!pyproject.toml
+!src/
+!configs/hitl.yaml
+!configs/data.yaml
+!demo/
+**/__pycache__
