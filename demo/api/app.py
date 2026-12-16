@@ -50,14 +50,14 @@ async def lifespan(app: FastAPI):
 
     hcfg = load_config(os.environ.get("HITL_CONFIG", "configs/hitl.yaml"))
     if hcfg["calibration"].get("temperature") is None:
-        raise RuntimeError("T absente de la config : lancer scripts/calibrate_hitl.py d'abord")
+        raise RuntimeError("T absente de la config : lancer scripts/hitl/calibrate_hitl.py d'abord")
     STATE.update(cfg=hcfg, tr=Transcriber(hcfg), text=text_cfg(), colors=color_precision(),
                  db=os.environ.get("HITL_DB", hcfg["storage"]["sqlite"]))
     yield
     STATE.clear()
 
 
-# Les exemples ci-dessous sont de vraies réponses de la démo (audios cs et propre de scripts/hitl_e2e.py).
+# Les exemples ci-dessous sont de vraies réponses de la démo (audios cs et propre de scripts/hitl/hitl_e2e.py).
 TAGS = [
     {"name": "Transcription", "description": "Transcrire un audio avec E4c (glouton, CPU) et la confiance calibrée de chaque mot."},
     {"name": "Relecture humaine", "description": "Enregistrer la correction d'un humain et relire la base d'erreurs."},
