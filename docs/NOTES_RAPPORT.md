@@ -612,6 +612,55 @@ même validation (biais de sélection).
 Décodage (D056, 05/12/2026) : E4c est désormais évalué en faisceau 5 + anti-répétition 4-grammes + plafond 225 jetons
 (validation 0,470 / 0,609 ; test propre 0,364, externe 0,655). Le choix du modèle ci-dessus reste fait en glouton.
 
+### Démo HITL (D058)
+
+Fait le 16/12/2026 sur le PC (Ryzen 5 5600H, CPU seulement). E4c (registre v1), décodage glouton, fp32.
+Calibration par température sur le sous-ensemble fixe de 600 extraits de validation (empreinte vérifiée ; rien sur le test).
+Lien : https://dagshub.com/Mohamedaminebelasri/sawti-asr.mlflow/#/experiments/0/runs/d5c416498e5045099016f03812b6fdf8
+(`analyses/calibration_resume.json`, `calibration_mots.csv`, `calibration_nll.csv`, `calibration_couleurs.csv` ;
+`predictions/calibration_predictions.csv`).
+
+| Mesure (600 extraits de validation) | Avant (T = 1) | Après (T = 0,982) |
+|---|---|---|
+| NLL des jetons de référence (17 312 jetons, passage forcé) | 0,7224 | 0,7219 |
+| ECE de la confiance par mot (6 271 mots, 15 cases) | 0,132 | 0,140 |
+| Confiance moyenne par mot | 0,674 | 0,682 |
+| Précision des mots (alignement jiwer, normalisation du projet) | 0,542 | 0,542 |
+
+Contrôle : WER glouton sur CPU 0,512 (CER 0,226), égal au WER d'E4c sur ce sous-ensemble au pas 7400 (0,512).
+Lecture : T ≈ 1 : au niveau des jetons, E4c est déjà bien calibré. La confiance PAR MOT (minimum des jetons)
+reste trop haute (0,68 contre 0,54 de mots justes) et la température ne la corrige pas (ECE 0,132 → 0,140) :
+l'écart vient du passage jeton → mot et des sorties gloutonnes, pas de l'échelle des logits. T est gardée (règle
+fixée avant la mesure) et la limite est notée.
+
+| Couleur (après calibration) | Mots | Mots justes | Confiance moyenne |
+|---|---|---|---|
+| Vert (≥ 0,80) | 2 674 | 82,9 % | 0,937 |
+| Orange (0,50 à 0,80) | 1 828 | 46,6 % | 0,645 |
+| Rouge (< 0,50) | 1 769 | 18,5 % | 0,334 |
+
+Les couleurs trient bien les mots (82,9 % / 46,6 % / 18,5 % de mots justes), même si la confiance est trop haute
+dans chaque couleur. Phrases « à revoir » (seuil 0,50 ou alerte) : 414 / 600 = 69 % ; alertes : boucle 3,
+longueur 0, latin 72. Seuils et alertes fixés avant la mesure (validés par Amine), non réglés ensuite.
+Coût de la calibration : 1 638 s pour 600 extraits (2,73 s par extrait : glouton + passage forcé ; chronométrage
+sur 20 extraits : 1,95 s par extrait).
+
+Bout en bout (3 audios de validation : propre 5,4 s, bruité 10 dB 5,4 s (même phrase), code-switching 5,6 s) :
+
+| Audio | Score | À revoir | Alertes | WER texte du modèle / correction | Calcul (Docker) |
+|---|---|---|---|---|---|
+| Propre | 0,496 | oui | — | 0,30 | 2,6 s (1er appel) |
+| Bruité 10 dB | 0,484 | oui | — | 0,40 | 1,5 s |
+| Code-switching | 0,374 | oui | latin | 0,43 | 1,7 s |
+
+Même texte et même score avec et sans Docker. Temps de réponse : Docker 1,6 à 2,7 s par audio ; sans Docker 3,7 à
+3,9 s (1,6 à 1,8 s de calcul + environ 2 s d'attente fixe, probablement la résolution de `localhost` sous Windows,
+non vérifié). RAM au pic pendant le test : conteneur API 433 Mo, conteneur Gradio 231 Mo (WSL limité à 4 Go) ;
+sans Docker : processus API 867 Mo, Gradio 183 Mo. Images : API 1,7 Go, Gradio 672 Mo.
+Validation bruitée reconstruite sous Windows (ESC-50 folds 1-4) : extraits identiques au jeu figé 841 / 631 / 458 /
+360 sur 1 361 (20 / 10 / 5 / 0 dB), même texte, même bruit, même durée ; écart probable d'arrondi au
+rééchantillonnage d'ESC-50 (non vérifié). La démo n'utilise qu'un extrait identique.
+
 ### Analyse d'E3 et nouveau plan pour LoRA (D052)
 
 - E3 (lr 1e-3) s'est arrêté à 1,76 époque, avec un WER du sous-ensemble très instable (0,638 → 0,762
