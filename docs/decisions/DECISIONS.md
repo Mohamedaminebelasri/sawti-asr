@@ -402,3 +402,52 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Démo :** API FastAPI (`demo/api/app.py`, Swagger sur /docs), interface Gradio (`demo/ui/app.py`, appelle l'API), base SQLite `demo_data/hitl.sqlite` (volume partagé, hors Git), `docker-compose.yml` (deux conteneurs) ; même démo sans Docker (uvicorn + python), même modèle, même config, même base. WSL limité à 4 Go (`%USERPROFILE%\.wslconfig`).
 - **Présentation (ajout du 16/12/2026, logique inchangée) :** interface Gradio en thème sombre (deux colonnes, mots en pastilles colorées avec la confiance au survol, jauge du score, badge « Accepté » / « À revoir », alertes en badges, arabe de droite à gauche en IBM Plex Sans Arabic, légende avec la précision par couleur lue dans `eval/hitl/calibration_couleurs.csv` via GET /health) ; onglet « Historique » (20 dernières corrections, lecture seule, via la nouvelle route GET /history : l'interface ne lit jamais la base) ; Swagger sombre, routes groupées (Transcription, Relecture humaine, Santé) avec description et exemple tiré d'une vraie réponse. Hors ligne : Swagger UI 5.32.4 et polices (Inter, IBM Plex Sans Arabic, OFL) dans `demo/static/` avec leurs licences, aucun CDN, ReDoc désactivé ; vérifié avec les CDN bloqués dans les conteneurs et 0 requête hors 127.0.0.1 dans le navigateur.
 - **Limites :** confiance par mot trop haute (ECE 0,14) ; 69 % des phrases de validation sont « à revoir » (WER ~0,5, et toutes les phrases avec du latin) ; le faisceau (meilleur, D056) n'est pas dans la démo ; validation bruitée reconstruite sous Windows identique au jeu figé pour 26 à 62 % des extraits seulement (arrondi probable du rééchantillonnage d'ESC-50, non vérifié) : la démo n'utilise que des extraits identiques ; une seule langue forcée « ar ».
+
+## D059 — Réorganisation du dépôt (déplacements seulement)
+- **Date :** 16/12/2026. **Statut :** en vigueur ; plan validé par Amine (demande du binôme : dépôt plus facile à lire).
+- **Règle :** on déplace, on ne supprime rien. Déplacements par `git mv` (historique gardé), aucune logique modifiée.
+- **Structure :** `scripts/` en sous-dossiers par étape (data, train, eval, augment, kaggle, hitl) ; `configs/augment/` (forte, douce) ;
+  `kaggle/` ne garde que le lanceur `sawti_run.ipynb` et son `kernel-metadata.json` ; les autres notebooks vont dans
+  `notebooks/` (exploration, archive), chacun avec son `kernel-metadata.json` pour rester poussable sur Kaggle ;
+  `docs/` en `decisions/`, `suivi/`, `rapport/`, avec un index `docs/README.md`. `.dockerignore` reste à la racine (Docker le lit là).
+- **Références :** chemins corrigés dans le code, les configs, les tests, les lanceurs Kaggle, docker-compose, les Dockerfile,
+  consignes de l'agent, README, ETAT et NOTES_RAPPORT. Les décisions D001 à D058 ne sont pas réécrites : leurs anciens chemins se lisent
+  avec le tableau ci-dessous. Un en-tête de description a été ajouté aux fichiers qui n'en avaient pas.
+- **Limite :** les notebooks Kaggle déjà poussés (versions passées) gardent les anciens chemins ; ils ne sont pas relancés.
+
+| Ancien chemin | Nouveau chemin |
+|---|---|
+| `configs/augment_douce.yaml` | `configs/augment/douce.yaml` |
+| `configs/augment.yaml` | `configs/augment/forte.yaml` |
+| `docs/DECISIONS.md` | `docs/decisions/DECISIONS.md` |
+| `docs/DECISIONS_INDEX.md` | `docs/decisions/DECISIONS_INDEX.md` |
+| `docs/NOTES_RAPPORT.md` | `docs/rapport/NOTES_RAPPORT.md` |
+| `docs/Sawti-ASR_dossier_technique.pdf` | `docs/rapport/Sawti-ASR_dossier_technique.pdf` |
+| `docs/rapport_recherche_2026-12-01.md` | `docs/rapport/rapport_recherche_2026-12-01.md` |
+| `docs/ECOUTE.md` | `docs/suivi/ECOUTE.md` |
+| `docs/ETAT.md` | `docs/suivi/ETAT.md` |
+| `kaggle/presentation/kernel-metadata.json` | `notebooks/archive/presentation/kernel-metadata.json` |
+| `kaggle/presentation/sawti_presentation.ipynb` | `notebooks/archive/presentation/sawti_presentation.ipynb` |
+| `kaggle/analyse/kernel-metadata.json` | `notebooks/exploration/analyse/kernel-metadata.json` |
+| `kaggle/analyse/sawti_analyse.ipynb` | `notebooks/exploration/analyse/sawti_analyse.ipynb` |
+| `kaggle/ecoute/kernel-metadata.json` | `notebooks/exploration/ecoute/kernel-metadata.json` |
+| `kaggle/ecoute/sawti_ecoute.ipynb` | `notebooks/exploration/ecoute/sawti_ecoute.ipynb` |
+| `kaggle/preview/kernel-metadata.json` | `notebooks/exploration/preview/kernel-metadata.json` |
+| `kaggle/preview/sawti_preview.ipynb` | `notebooks/exploration/preview/sawti_preview.ipynb` |
+| `scripts/check_augment.py` | `scripts/augment/check_augment.py` |
+| `scripts/preview_augment.py` | `scripts/augment/preview_augment.py` |
+| `scripts/build_manifests.py` | `scripts/data/build_manifests.py` |
+| `scripts/build_test_sets.py` | `scripts/data/build_test_sets.py` |
+| `scripts/fetch_data.py` | `scripts/data/fetch_data.py` |
+| `scripts/prepare_data.py` | `scripts/data/prepare_data.py` |
+| `scripts/bench_speed.py` | `scripts/eval/bench_speed.py` |
+| `scripts/cs_switch_analysis.py` | `scripts/eval/cs_switch_analysis.py` |
+| `scripts/eval_decoding.py` | `scripts/eval/eval_decoding.py` |
+| `scripts/leaderboard_wer.py` | `scripts/eval/leaderboard_wer.py` |
+| `scripts/calibrate_hitl.py` | `scripts/hitl/calibrate_hitl.py` |
+| `scripts/fetch_e4c.py` | `scripts/hitl/fetch_e4c.py` |
+| `scripts/hitl_e2e.py` | `scripts/hitl/hitl_e2e.py` |
+| `scripts/kaggle_watch.py` | `scripts/kaggle/kaggle_watch.py` |
+| `scripts/make_kernel.py` | `scripts/kaggle/make_kernel.py` |
+| `scripts/run_e0.py` | `scripts/train/run_e0.py` |
+| `scripts/train.py` | `scripts/train/train.py` |
