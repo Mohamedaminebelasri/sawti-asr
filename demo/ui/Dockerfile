@@ -6,5 +6,6 @@ WORKDIR /app
 COPY demo/ui/requirements.txt /tmp/requirements.txt
 RUN pip install -r /tmp/requirements.txt
 COPY demo/ui/app.py ./app.py
+COPY demo/static/fonts ./static/fonts
 EXPOSE 7860
 CMD ["python", "app.py"]
