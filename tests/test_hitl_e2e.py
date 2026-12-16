@@ -57,3 +57,32 @@ def test_transcrire_puis_valider(client, name):
 def test_audio_illisible_refuse(client):
     r = client.post("/transcribe", files={"audio": ("x.wav", b"pas un audio", "audio/wav")})
     assert r.status_code == 400
+
+
+def test_historique_via_l_api(client):
+    rows = client.get("/history").json()
+    assert 1 <= len(rows) <= 20
+    assert rows == sorted(rows, key=lambda r: -r["id"])  # plus récente d'abord
+    assert {"date", "model_version", "score", "alerts", "model_text", "corrected_text", "wer"} <= set(rows[0])
+    assert len(client.get("/history", params={"limit": 1}).json()) == 1
+    assert client.get("/history", params={"limit": 0}).status_code == 422
+    n = client.get("/health").json()["corrections"]
+    client.get("/history")
+    assert client.get("/health").json()["corrections"] == n  # lecture seule
+
+
+def test_swagger_local_sans_cdn_et_tags(client):
+    page = client.get("/docs").text
+    assert "/static/swagger/swagger-ui-bundle.js" in page and "/static/swagger-dark.css" in page
+    assert "http://" not in page.replace("http://localhost", "") and "https://" not in page  # aucun CDN
+    for f in ("/static/swagger/swagger-ui-bundle.js", "/static/swagger/swagger-ui.css", "/static/swagger-dark.css",
+              "/static/fonts.css", "/static/fonts/inter-latin-wght-normal.woff2", "/static/favicon.svg"):
+        assert client.get(f).status_code == 200, f
+    assert client.get("/redoc").status_code == 404
+    spec = client.get("/openapi.json").json()
+    tags = {p: next(iter(v.values()))["tags"] for p, v in spec["paths"].items()}
+    assert tags == {"/health": ["Santé"], "/transcribe": ["Transcription"], "/validate": ["Relecture humaine"],
+                    "/history": ["Relecture humaine"]}
+    assert all(next(iter(v.values())).get("description") for v in spec["paths"].values())
+    h = client.get("/health").json()
+    assert h["precision_couleurs"]["vert"]["precision"] == pytest.approx(0.829, abs=1e-3)
