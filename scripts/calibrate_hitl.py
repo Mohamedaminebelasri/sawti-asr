@@ -6,7 +6,8 @@
 Sous-ensemble fixe de 600 extraits de validation (empreinte vérifiée ; jamais le test, D025).
 1. T minimise la NLL des jetons de référence (passage forcé, teacher forcing).
 2. ECE de la confiance par mot (minimum des jetons) des sorties GLOUTONNES, avant (T = 1) et après (T).
-3. T est écrit dans configs/hitl.yaml ; tableaux dans results/hitl/ et dans un run MLflow « HITL-calibration ».
+3. T est écrit dans configs/hitl.yaml ; tableaux dans results/hitl/ et dans un run MLflow « HITL-calibration » ;
+   précision par couleur aussi dans eval/hitl/calibration_couleurs.csv (versionné, légende de la démo).
 """
 from __future__ import annotations
 
@@ -150,6 +151,9 @@ def main():
     pd.DataFrame({"extrait": range(len(clips)), "reference": [c["ref"] for c in clips], "prediction": preds}
                  ).to_csv(out / "calibration_predictions.csv", index=False)
     (out / "calibration_resume.json").write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
+    from sawti_asr.hitl.calibration import COLOR_TABLE, color_table
+    color_table(str(out / "calibration_mots.csv"), str(out / "calibration_couleurs.csv"))
+    color_table(str(out / "calibration_mots.csv"), COLOR_TABLE)  # versionné, légende de la démo
     write_temperature(a.hitl, t_star)
     log.info("T = %.3f écrit dans %s", t_star, a.hitl)
     if a.no_tracking:
@@ -166,7 +170,7 @@ def main():
                          "decodage": "glouton", "device": "cpu", "jeu": "validation_subset (600)"})
         mlflow.log_params(flatten(hcfg))
         mlflow.log_metrics({k: float(v) for k, v in summary.items() if isinstance(v, (int, float)) and not isinstance(v, bool)})
-        for f in ("calibration_mots.csv", "calibration_nll.csv", "calibration_resume.json"):
+        for f in ("calibration_mots.csv", "calibration_nll.csv", "calibration_couleurs.csv", "calibration_resume.json"):
             mlflow.log_artifact(str(out / f), "analyses")
         mlflow.log_artifact(str(out / "calibration_predictions.csv"), "predictions")
         mlflow.log_artifact(a.hitl, "config")
