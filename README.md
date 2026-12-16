@@ -80,7 +80,7 @@ python scripts/hitl_e2e.py export            # 3 audios de validation -> demo_da
 Avec Docker (Docker Desktop démarré ; mémoire de WSL limitée à 4 Go par `%USERPROFILE%\.wslconfig`) :
 
 ```powershell
-docker compose up --build -d                 # API : http://localhost:8000/docs ; interface : http://localhost:7860
+docker compose up --build -d                 # API : http://127.0.0.1:8000/docs ; interface : http://127.0.0.1:7860
 docker compose down
 ```
 
@@ -94,9 +94,15 @@ $env:PYTHONPATH="src"; $env:PYTHONUTF8="1"; python demo/ui/app.py
 Vérifier la démo (API, base SQLite et interface) sur les 3 audios :
 
 ```powershell
-python scripts/hitl_e2e.py run --api http://localhost:8000 --ui http://localhost:7860
+python scripts/hitl_e2e.py run --api http://127.0.0.1:8000 --ui http://127.0.0.1:7860
 ```
 
 Mots : vert (confiance ≥ 0,80), orange (0,50 à 0,80), rouge (< 0,50). Une phrase est « à revoir » si son
 score (minimum des mots) est sous 0,50 ou s'il y a une alerte. À chaque « Valider », la base enregistre
 date, version du modèle, empreinte de l'audio, texte du modèle, score, alertes, texte corrigé et WER.
+L'onglet « Historique » montre les 20 dernières lignes (route GET /history ; l'interface ne lit jamais la base).
+Swagger : routes groupées « Transcription », « Relecture humaine », « Santé ».
+
+Sans Internet : Swagger UI et les polices (Inter, IBM Plex Sans Arabic) sont dans `demo/static/` avec leurs
+licences (Apache 2.0, OFL) ; aucun CDN. Sous Windows, préférer `127.0.0.1` à `localhost` (environ 2 s de moins
+par requête).
