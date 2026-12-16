@@ -1,7 +1,7 @@
 """Calibration par température de la démo HITL (D058), sur CPU, sur la VALIDATION seulement.
 
-  python scripts/calibrate_hitl.py --limit 20 --no-tracking   # chronométrage (rien n'est écrit)
-  python scripts/calibrate_hitl.py                            # 600 extraits : T, ECE, run MLflow
+  python scripts/hitl/calibrate_hitl.py --limit 20 --no-tracking   # chronométrage (rien n'est écrit)
+  python scripts/hitl/calibrate_hitl.py                            # 600 extraits : T, ECE, run MLflow
 
 Sous-ensemble fixe de 600 extraits de validation (empreinte vérifiée ; jamais le test, D025).
 1. T minimise la NLL des jetons de référence (passage forcé, teacher forcing).
