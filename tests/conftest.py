@@ -2,7 +2,7 @@
 
 Les GPU sont masqués AVANT tout import de torch : sinon l'entraînement refuse de
 démarrer avec plusieurs GPU visibles (garde-fou de D037), et les tests ne sont plus
-« rapides, sans GPU » (consignes de l'agent). scripts/train.py, lui, garde un seul GPU.
+« rapides, sans GPU » (consignes de l'agent). scripts/train/train.py, lui, garde un seul GPU.
 """
 import os
 
