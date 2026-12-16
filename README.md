@@ -133,11 +133,15 @@ $env:PYTHONPATH="src"; $env:PYTHONUTF8="1"; python -m uvicorn demo.api.app:app -
 $env:PYTHONPATH="src"; $env:PYTHONUTF8="1"; python demo/ui/app.py
 ```
 
-Vérifier la démo (API, base SQLite et interface) sur les 3 audios :
+Vérifier la démo (API, base SQLite et interface) sur les 3 audios. Démo arrêtée d'abord (ports 8000 et 7860
+libres) : le test la lance lui-même sur une base temporaire, puis l'arrête ; `demo_data/hitl.sqlite` n'est pas touchée.
 
 ```powershell
-python scripts/hitl/hitl_e2e.py run --api http://127.0.0.1:8000 --ui http://127.0.0.1:7860
+python scripts/hitl/hitl_e2e.py local      # sans Docker
+python scripts/hitl/hitl_e2e.py docker     # avec Docker (images reconstruites si besoin)
 ```
+
+Sauvegardes de la base de démo : `demo_data/backup/` (hors Git).
 
 Mots : vert (confiance ≥ 0,80), orange (0,50 à 0,80), rouge (< 0,50). Une phrase est « à revoir » si son
 score (minimum des mots) est sous 0,50 ou s'il y a une alerte. À chaque « Valider », la base enregistre
