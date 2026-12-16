@@ -2,7 +2,7 @@
 
 Matière brute pour le rapport final (D050). Complété après chaque expérience, analyse ou
 décision : chiffres, tableaux, sources. Les détails et les raisons sont dans
-`docs/DECISIONS.md` (numéros Dxxx) ; l'avancement dans `docs/ETAT.md`.
+`docs/decisions/DECISIONS.md` (numéros Dxxx) ; l'avancement dans `docs/suivi/ETAT.md`.
 Dernière mise à jour : 30/11/2026.
 
 Conventions : WER et CER sur notre normalisation (D009) ; IC = intervalle de confiance à
@@ -63,7 +63,7 @@ Jeux (Hub privé `BELASRI/sawti-asr-data`, ETAT) :
 - Empreintes SHA-256 de tous les jeux d'évaluation, vérifiées à chaque session (D028, D037).
 - Défauts gardés et documentés : 13 paires de doublons dans test_moulsot, 768 extraits < 1 s,
   saturation de F1 (415 extraits), 140 textes DODa communs train/test avec voix différentes (D019).
-- Écoute humaine (Amine, 29/11/2026, `docs/ECOUTE.md`) : niveaux très différents selon le
+- Écoute humaine (Amine, 29/11/2026, `docs/suivi/ECOUTE.md`) : niveaux très différents selon le
   locuteur, F1 (train) −14,7 dBFS avec 32 % d'extraits au pic ≥ 0,99 ; F2 (validation)
   −40,9 dBFS ; M3 (test) −22,9 dBFS.
 - Analyse du train (D002) : 85,5 % en arabe seul, 13,1 % arabe + latin, 1,4 % latin seul (retiré).
@@ -664,7 +664,7 @@ rééchantillonnage d'ESC-50 (non vérifié). La démo n'utilise qu'un extrait i
 Présentation refaite le 16/12/2026 (logique, seuils et base inchangés) : thème sombre, mots en pastilles,
 jauge du score, onglet « Historique » (GET /history), Swagger sombre groupé par tags, tout servi en local.
 Légende de l'interface : précision des mots par couleur sur la validation, lue dans
-`eval/hitl/calibration_couleurs.csv` (versionné, produit par `scripts/calibrate_hitl.py` à partir de
+`eval/hitl/calibration_couleurs.csv` (versionné, produit par `scripts/hitl/calibrate_hitl.py` à partir de
 `calibration_mots.csv` ; mêmes valeurs que le run MLflow `d5c416498e5045099016f03812b6fdf8`) :
 
 | Couleur | Mots | Précision | Confiance moyenne |
@@ -825,9 +825,9 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 | Problème | Constat | Solution | Décision |
 |---|---|---|---|
 | Bug du silence dans le bruit | 337 extraits bruités sur 8 000 sans aucun bruit (clips ESC-50 finis par du silence) | silence retiré au chargement, morceaux trop faibles refusés ; 0 extrait sans bruit après | D016 |
-| File d'attente Kaggle | versions 16, 20 (1 h 40), 22, 24, 25 bloquées en QUEUED | annulation sur kaggle.com et relance ; règle automatique, d'abord 5 min et abandon à t + 30 min, puis assouplie (relance après 15 min, au plus 8 relances, arrêt à t + 2 h : annuler trop souvent remet peut-être en fin de file) ; `scripts/kaggle_watch.py` | D049 |
+| File d'attente Kaggle | versions 16, 20 (1 h 40), 22, 24, 25 bloquées en QUEUED | annulation sur kaggle.com et relance ; règle automatique, d'abord 5 min et abandon à t + 30 min, puis assouplie (relance après 15 min, au plus 8 relances, arrêt à t + 2 h : annuler trop souvent remet peut-être en fin de file) ; `scripts/kaggle/kaggle_watch.py` | D049 |
 | torchao | torchao 0.10 de Kaggle refusé par peft 0.21.2 (LoRA bloqué, version 17) | désinstallé dans le notebook | D029 |
-| GPU visibles | 2 T4 visibles : le Trainer répartit le modèle, et les tests échouent avec le garde-fou | un seul GPU dans `scripts/train.py` ; GPU masqués pendant les tests (`tests/conftest.py`) | D037 |
+| GPU visibles | 2 T4 visibles : le Trainer répartit le modèle, et les tests échouent avec le garde-fou | un seul GPU dans `scripts/train/train.py` ; GPU masqués pendant les tests (`tests/conftest.py`) | D037 |
 | Lenteur MLflow | 2,0 s par pas au lieu de 0,65 s : envoi synchrone à DagsHub à chaque pas | envoi tous les 25 pas : 0,68 s par pas | D048 |
 | Arrêt anticipé trop tôt | E1 v1 arrêté à 1,13 époque, WER du sous-ensemble instable | patience 4 | D047 |
 | Secrets Kaggle | se détachent à chaque push par l'API | dataset privé `sawti-secrets` | D021 |
@@ -928,7 +928,7 @@ Augmentation (D020, D053, D055) :
 - Pranida et al. 2025 (gains forts à faible SNR).
 - « No Pitch Left Behind » 2023 (pitch et équilibre de genre).
 
-Rapport de recherche du 01/12/2026 : `docs/rapport_recherche_2026-12-01.md` (produit par l'assistant ; ses
+Rapport de recherche du 01/12/2026 : `docs/rapport/rapport_recherche_2026-12-01.md` (produit par l'assistant ; ses
 chiffres viennent de publications, sauf ceux marqués « supposé »). Statut de relecture entre parenthèses.
 
 Dosage, bruit et LoRA (D055) :
