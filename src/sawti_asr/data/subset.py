@@ -5,7 +5,7 @@ sous-ensemble FIXE d'environ `subset_size` extraits, tiré avec une graine fixe 
 proportionnel à chaque source (DODa, MoulSot…). Ce sous-ensemble a son empreinte
 dans eval/manifests/ (jeu `validation_subset`), comme les jeux de test.
 
-Pas de torch ici : ce module sert aussi à scripts/fetch_data.py (vérification).
+Pas de torch ici : ce module sert aussi à scripts/data/fetch_data.py (vérification).
 """
 from __future__ import annotations
 
