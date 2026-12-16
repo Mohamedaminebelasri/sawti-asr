@@ -1,9 +1,15 @@
 """Test de bout en bout de la démo HITL (D058) sur 3 audios de VALIDATION (propre, bruité, code-switching).
 
-  python scripts/hitl/hitl_e2e.py export                                  # écrit demo_data/e2e/*.wav (hors Git)
-  python scripts/hitl/hitl_e2e.py run --api http://localhost:8000 --ui http://localhost:7860
+  python scripts/hitl/hitl_e2e.py export     # écrit demo_data/e2e/*.wav (hors Git)
+  python scripts/hitl/hitl_e2e.py local      # démo sans Docker sur une base TEMPORAIRE, puis arrêt
+  python scripts/hitl/hitl_e2e.py docker     # démo Docker sur une base TEMPORAIRE (dans le conteneur), puis down
 
-« run » envoie chaque audio à l'API (/transcribe), valide avec la référence comme correction
+« local » et « docker » démarrent eux-mêmes l'API et l'interface avec HITL_DB sur une base temporaire,
+lancent le test, arrêtent tout et suppriment la base : la vraie base de la démo (demo_data/hitl.sqlite)
+n'est jamais touchée. Les ports 8000 et 7860 doivent être libres (démo arrêtée).
+« run --api URL [--ui URL] » teste une démo déjà lancée : il ÉCRIT dans la base de cette démo.
+
+Le test envoie chaque audio à l'API (/transcribe), valide avec la référence comme correction
 (/validate), vérifie que la base SQLite a une ligne de plus par audio, puis passe un audio par
 l'interface Gradio (gradio_client) pour vérifier la chaîne interface -> API. Même script avec ou sans Docker.
 Choix des audios (déterministe) : premier extrait de 3 à 8 s ; bruité : jeu à 10 dB, extrait identique
@@ -95,13 +101,86 @@ def run(api: str, ui: str | None) -> list[dict]:
     return rows
 
 
+API, UI = "http://127.0.0.1:8000", "http://127.0.0.1:7860"
+
+
+def _ports_free() -> None:
+    import socket
+
+    for port in (8000, 7860):
+        with socket.socket() as s:
+            if s.connect_ex(("127.0.0.1", port)) == 0:
+                raise SystemExit(f"port {port} occupé : arrêter la démo avant le test (base temporaire)")
+
+
+def _wait(url: str, seconds: int = 300) -> None:
+    import requests
+
+    t0 = time.time()
+    while time.time() - t0 < seconds:
+        try:
+            if requests.get(url, timeout=3).status_code == 200:
+                return
+        except requests.RequestException:
+            pass
+        time.sleep(2)
+    raise SystemExit(f"{url} ne répond pas après {seconds} s")
+
+
+def run_local() -> list[dict]:
+    """API et interface en sous-processus, HITL_DB sur une base temporaire supprimée à la fin."""
+    import os
+    import subprocess
+    import sys
+    import tempfile
+
+    _ports_free()
+    with tempfile.TemporaryDirectory(prefix="hitl_e2e_") as tmp:
+        env = {**os.environ, "HITL_DB": str(Path(tmp) / "hitl.sqlite"), "PYTHONUTF8": "1",
+               "GRADIO_ANALYTICS_ENABLED": "False", "HITL_API": API,
+               "PYTHONPATH": os.pathsep.join(filter(None, ["src", os.environ.get("PYTHONPATH")]))}
+        log = open(Path(tmp) / "serveurs.log", "w")
+        procs = [subprocess.Popen([sys.executable, "-m", "uvicorn", "demo.api.app:app", "--port", "8000"],
+                                  env=env, stdout=log, stderr=log),
+                 subprocess.Popen([sys.executable, "demo/ui/app.py"], env=env, stdout=log, stderr=log)]
+        try:
+            _wait(f"{API}/health")
+            _wait(UI)
+            rows = run(API, UI)
+        finally:
+            for p in procs:
+                p.terminate()
+            for p in procs:
+                p.wait(timeout=60)
+            log.close()
+    print("base temporaire supprimée ; demo_data/hitl.sqlite non touchée")
+    return rows
+
+
+def run_docker() -> list[dict]:
+    """docker compose avec HITL_E2E_DB : la base est dans /tmp du conteneur, supprimée par « down »."""
+    import os
+    import subprocess
+
+    _ports_free()
+    env = {**os.environ, "HITL_E2E_DB": "/tmp/hitl_e2e.sqlite"}
+    subprocess.run(["docker", "compose", "up", "-d", "--build", "--wait"], env=env, check=True)
+    try:
+        _wait(UI)
+        rows = run(API, UI)
+    finally:
+        subprocess.run(["docker", "compose", "down"], env=env, check=True)
+    print("conteneurs supprimés avec leur base temporaire ; demo_data/hitl.sqlite non touchée")
+    return rows
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("action", choices=["export", "run"])
-    ap.add_argument("--api", default="http://localhost:8000")
+    ap.add_argument("action", choices=["export", "local", "docker", "run"])
+    ap.add_argument("--api", default=API, help="seulement pour « run » (démo déjà lancée, base réelle)")
     ap.add_argument("--ui")
     a = ap.parse_args()
-    export() if a.action == "export" else run(a.api.rstrip("/"), a.ui)
+    {"export": export, "local": run_local, "docker": run_docker}.get(a.action, lambda: run(a.api.rstrip("/"), a.ui))()
 
 
 if __name__ == "__main__":
