@@ -1,3 +1,5 @@
+"""Tests de base, sur CPU : mélange au SNR, normalisation du texte, locuteurs DODa, métriques et gain relatif."""
+
 import numpy as np
 
 from sawti_asr.augment.noise_bank import mix_at_snr
