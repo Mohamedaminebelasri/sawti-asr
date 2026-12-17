@@ -33,3 +33,5 @@ sawti-secrets/
 .[Cc][Ll][Aa][Uu][Dd][Ee]/
 # Site de la documentation construit par mkdocs build (D062)
 /site/
+# Journal des décisions : gardé en local, hors du dépôt
+/docs/decisions/
