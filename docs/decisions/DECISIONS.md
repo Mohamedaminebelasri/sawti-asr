@@ -471,3 +471,12 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Binôme :** remettre son clone à jour avec `git fetch origin` puis `git reset --hard origin/main` (après avoir mis de côté ses changements non poussés), ou faire un nouveau clone.
 - **Limites :** GitHub peut garder un temps les anciens commits accessibles par leur hash ; les anciens clones gardent l'ancien historique tant qu'ils ne sont pas remis à jour ; les anciennes versions des fichiers gardent des tournures maladroites issues du remplacement automatique (corrigées dans les fichiers actuels).
 - **Rejeté :** ne nettoyer que les commits futurs (les mentions restaient visibles dans l'historique public).
+
+## D062 — Documentation publiée avec MkDocs + Material sur Read the Docs
+- **Date :** 17/12/2026. **Statut :** en vigueur ; demandée par Amine. L'adresse https://sawti-asr.readthedocs.io est à confirmer après l'import du dépôt sur readthedocs.org.
+- **Choix :** site en français construit par MkDocs 1.6.1 et le thème Material 9.8.2 (recherche, mode clair/sombre, onglets), schémas Mermaid (pymdownx.superfences) ; `mkdocs.yml` à la racine, pages dans `docs/`. Pages : accueil, démarrage rapide, architecture, données, augmentation, modèle et entraînement, expériences et résultats, MLOps, démo HITL, référence du code, journal des décisions (`docs/decisions/` tel quel).
+- **Référence du code :** générée depuis les docstrings par mkdocstrings-python 2.0.11 en analyse statique (`allow_inspection: false`) : le code n'est jamais importé, la doc se construit sans torch.
+- **Dépendances :** `requirements-docs.txt`, versions figées, séparé de `requirements.txt` ; `.readthedocs.yaml` (version 2, Ubuntu 24.04, Python 3.11, `mkdocs.yml`, échec au moindre avertissement).
+- **Non publiés :** `docs/suivi/` (ETAT, ECOUTE), `docs/rapport/` (NOTES_RAPPORT, rapport de recherche, PDF) et `docs/README.md` sont exclus du site (`exclude_docs`) : documents de travail internes.
+- **Règles :** chiffres et faits repris des fichiers du dépôt (NOTES_RAPPORT, DECISIONS, configs, README) ; aucun audio, aucune transcription des jeux de données, aucun secret. Contrôle : `mkdocs build --strict` sans erreur ni avertissement (liens internes et ancres vérifiés).
+- **Limite :** les pages reprennent des chiffres de NOTES_RAPPORT ; une nouvelle expérience demande de mettre à jour les deux (règle : un document change avec ce qu'il décrit).
