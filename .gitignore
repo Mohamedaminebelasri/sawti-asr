@@ -31,3 +31,5 @@ sawti-secrets/
 /[Cc][Ll][Aa][Uu][Dd][Ee].md
 /[Cc][Ll][Aa][Uu][Dd][Ee].local.md
 .[Cc][Ll][Aa][Uu][Dd][Ee]/
+# Site de la documentation construit par mkdocs build (D062)
+/site/
