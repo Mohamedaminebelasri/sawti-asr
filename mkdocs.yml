@@ -1,0 +1,123 @@
+# Documentation du projet (MkDocs + Material), publiée sur Read the Docs (D062).
+# Construire en local : pip install -r requirements-docs.txt && mkdocs build --strict
+# Les documents de travail internes (docs/suivi/, docs/rapport/, docs/README.md) ne sont pas publiés.
+site_name: Sawti-ASR
+site_description: Pipeline ASR et MLOps pour la Darija marocaine et le code-switching français-arabe
+site_url: https://sawti-asr.readthedocs.io/
+repo_url: https://github.com/Mohamedaminebelasri/sawti-asr
+repo_name: sawti-asr
+edit_uri: ""
+docs_dir: docs
+strict: true
+
+exclude_docs: |
+  README.md
+  suivi/
+  rapport/
+
+theme:
+  name: material
+  language: fr
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Passer en mode sombre
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Passer en mode clair
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.indexes
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+plugins:
+  - search:
+      lang: fr
+  - mkdocstrings:
+      default_handler: python
+      handlers:
+        python:
+          paths: [src, .]
+          options:
+            allow_inspection: false     # analyse statique seulement : torch n'est jamais importé
+            docstring_style: google
+            show_source: false
+            show_root_heading: true
+            show_root_full_path: true
+            show_submodules: true
+            members_order: source
+            show_signature_annotations: true
+            separate_signature: true
+            filters: ["!^_"]
+            heading_level: 2
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+validation:
+  nav:
+    omitted_files: warn
+    not_found: warn
+  links:
+    not_found: warn
+    anchors: warn
+    unrecognized_links: warn
+
+nav:
+  - Accueil: index.md
+  - Démarrage rapide: demarrage.md
+  - Projet:
+      - Architecture: architecture.md
+      - Données: donnees.md
+      - Augmentation: augmentation.md
+      - Modèle et entraînement: modele.md
+      - Expériences et résultats: resultats.md
+      - MLOps: mlops.md
+      - Démo HITL: hitl.md
+  - Référence du code:
+      - reference/index.md
+      - Données: reference/data.md
+      - Augmentation: reference/augment.md
+      - Entraînement: reference/train.md
+      - Évaluation: reference/evaluate.md
+      - Suivi MLflow: reference/tracking.md
+      - HITL: reference/hitl.md
+      - Configuration: reference/config.md
+      - Démo (API et interface): reference/demo.md
+  - Journal des décisions:
+      - Index: decisions/DECISIONS_INDEX.md
+      - Détail des décisions: decisions/DECISIONS.md
