@@ -1,5 +1,6 @@
 # Démo HITL (D058) : docker compose up --build   puis http://localhost:7860 (Swagger : http://localhost:8000/docs)
 # Avant : python scripts/hitl/fetch_e4c.py (modèle dans models/) et T calibrée dans configs/hitl.yaml.
+# Exemples de l'interface : python scripts/hitl/hitl_e2e.py export (demo_data/e2e, hors Git, lu en lecture seule).
 services:
   api:
     build:
@@ -20,10 +21,11 @@ services:
       dockerfile: demo/ui/Dockerfile
     environment:
       HITL_API: http://api:8000
+      HITL_EXAMPLES: demo_data/e2e     # 3 audios d'exemple (dataset privé, hors Git) ; absents = boutons cachés
     ports:
       - "7860:7860"
     volumes:
-      - ./demo_data:/app/demo_data:ro  # même volume, en lecture seule
+      - ./demo_data:/app/demo_data:ro  # même volume, en lecture seule (base, et exemples dans e2e/)
     depends_on:
       api:
         condition: service_healthy
