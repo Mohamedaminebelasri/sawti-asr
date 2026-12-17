@@ -30,7 +30,7 @@ Le gain sur E1 v2 mélange modèle et décodage (E1 v2 est en glouton). Sources,
 | `configs/` | réglages YAML : `base.yaml`, `data.yaml`, `hitl.yaml`, `augment/` (forte, douce), `experiments/` (E0 à E5) |
 | `scripts/` | points d'entrée : `data/`, `train/`, `eval/`, `augment/`, `kaggle/`, `hitl/` |
 | `kaggle/` | lanceur Kaggle des expériences : `sawti_run.ipynb` + `kernel-metadata.json` |
-| `notebooks/` | `reproductibles/` (à venir, D046), `exploration/` (écoute, analyse, preview), `archive/` (présentation semaine 1) |
+| `notebooks/` | `resultats/` (vitrine des résultats), `reproductibles/` (à venir, D046), `exploration/` (écoute, analyse, preview), `archive/` (présentation semaine 1) |
 | `demo/` | démo HITL : API FastAPI, interface Gradio, polices et Swagger UI en local |
 | `eval/` | empreintes versionnées des jeux d'évaluation (`manifests/`) et tableau de la démo (`hitl/`) |
 | `tests/` | tests rapides, sans GPU ni téléchargement : `pytest -q` |
