@@ -122,7 +122,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Rejeté :** MLflow sur Google Drive (Colab seulement) ou export manuel ; Secrets Kaggle (se détachent à chaque push par l'API, vérifié) ; dataset public (licences).
 
 ## D022 — Sessions l'agent de code parallèles
-- **Date :** 24/11/2026. **Statut :** en vigueur.
+- **Date :** 24/11/2026. **Statut :** remplacée par D060.
 - **Choix :** session « code » (src/, configs/, scripts/, tests/, docs/, README) et session « Kaggle » (kaggle/, lancements). Seule la session Kaggle lance des calculs. `git pull --rebase` avant chaque commit, un fichier par commit, jamais `git add .`, rien sans l'accord d'Amine.
 - **Pourquoi :** deux incidents (commits mélangés, versions Kaggle 7 et 8 lancées en même temps).
 
@@ -451,3 +451,10 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 | `scripts/make_kernel.py` | `scripts/kaggle/make_kernel.py` |
 | `scripts/run_e0.py` | `scripts/train/run_e0.py` |
 | `scripts/train.py` | `scripts/train/train.py` |
+
+## D060 — Une seule session l'agent de code, pour le code et Kaggle (remplace D022)
+- **Date :** 17/12/2026. **Statut :** en vigueur ; demandée par Amine.
+- **Constat :** D022 (deux sessions parallèles, « code » et « Kaggle ») ne correspond plus à la pratique : depuis, une seule session l'agent de code fait à la fois le code et les lancements Kaggle.
+- **Choix :** une seule session l'agent de code. Elle touche tout le dépôt (src/, configs/, scripts/, tests/, docs/, README, kaggle/, notebooks/, demo/) et lance les calculs sur Kaggle, selon les règles 11 et 13 de consignes de l'agent.
+- **Gardé de D022 :** `git pull --rebase` avant chaque commit, un fichier par commit, jamais `git add .`, rien sans l'accord d'Amine (ni commit, ni push, ni lancement Kaggle).
+- **Pourquoi :** les incidents qui avaient motivé D022 (commits mélangés, deux versions Kaggle lancées en même temps) venaient de deux sessions sur le même dépôt ; avec une seule session, ce risque disparaît, et les bonnes pratiques de commit restent.
