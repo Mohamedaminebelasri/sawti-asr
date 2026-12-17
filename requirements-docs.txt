@@ -1,0 +1,35 @@
+# Dépendances de la documentation seulement (MkDocs + Material + mkdocstrings), versions figées (D062).
+# Séparé de requirements.txt : la doc se construit sans torch ni transformers (analyse statique).
+# Utilisé par Read the Docs (.readthedocs.yaml). En local : pip install -r requirements-docs.txt
+babel==2.19.0
+backrefs==8.3.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
+click==8.5.1
+ghp-import==2.1.0
+griffelib==2.4.1
+idna==3.22
+Jinja2==3.1.6
+Markdown==3.11.4
+MarkupSafe==3.0.4
+mergedeep==1.3.4
+mkdocs==1.6.1
+mkdocs-autorefs==1.4.5
+mkdocs-get-deps==0.2.2
+mkdocs-material==9.8.2
+mkdocs-material-extensions==1.3.1
+mkdocstrings==1.0.8
+mkdocstrings-python==2.0.11
+packaging==26.4
+paginate==0.5.7
+pathspec==1.1.1
+platformdirs==4.15.1
+Pygments==2.21.0
+pymdown-extensions==14.0
+python-dateutil==4.0.0
+PyYAML==6.0.5
+pyyaml_env_tag==1.1
+requests==2.34.2
+tzdata==2026.6
+urllib3==2.8.1
+watchdog==7.1.1
