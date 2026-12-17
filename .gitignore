@@ -27,3 +27,7 @@ sawti-secrets/
 /models/
 /demo_data/
 /results/
+# Outils d'assistance au développement : consignes, réglages et contexte, gardés hors du dépôt (D061)
+/[Cc][Ll][Aa][Uu][Dd][Ee].md
+/[Cc][Ll][Aa][Uu][Dd][Ee].local.md
+.[Cc][Ll][Aa][Uu][Dd][Ee]/
