@@ -819,6 +819,8 @@ Limite : un mot emprunté au français mais écrit en arabe (D002) compte comme 
 - Vitesse (D048) : 0,68 s par pas sur T4 après correction ; une expérience complète au maximum
   environ 3 h. Essai court E1 : pic GPU 2,59 Go ; E1 v1 : 3,09 Go.
 - PC d'Amine (D045) : RTX 3050 4 Go, pour la démo HITL, Docker et les petits tests seulement.
+- Documentation (D062) : site MkDocs + Material (`mkdocs.yml`, pages dans `docs/`), publié sur Read the Docs
+  (adresse à confirmer) ; référence du code générée depuis les docstrings sans importer torch.
 
 ## 9. Problèmes rencontrés et solutions
 
