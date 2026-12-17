@@ -6,6 +6,10 @@ de test (propre, bruité, code-switching), suivi et registre de modèles avec ML
 
 Projet d'initiation 4A, filière IA, ENSAM Meknès. Encadrants : Pr. Hosni, Pr. Menaoui.
 
+**Documentation :** https://sawti-asr.readthedocs.io (adresse à confirmer après l'import sur Read the Docs ;
+sources dans `docs/`, configuration `mkdocs.yml`, construction locale : `pip install -r requirements-docs.txt` puis
+`mkdocs build --strict`, D062).
+
 ## Résultats (jeux de test, WER)
 
 Modèle « production » : **E4c** (Whisper-base + LoRA + augmentation douce, D055), choisi sur la validation (D025).
