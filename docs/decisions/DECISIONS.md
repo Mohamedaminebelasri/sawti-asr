@@ -121,7 +121,7 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 - **Choix :** GitHub public (code) ; DagsHub (serveur MLflow) ; Hugging Face, dataset PRIVÉ `BELASRI/sawti-asr-data` ; Kaggle piloté par l'agent de code via l'API ; préparation des données sur CPU, GPU seulement pour E0 et les entraînements ; jetons dans un dataset Kaggle privé `sawti-secrets`.
 - **Rejeté :** MLflow sur Google Drive (Colab seulement) ou export manuel ; Secrets Kaggle (se détachent à chaque push par l'API, vérifié) ; dataset public (licences).
 
-## D022 — Sessions l'agent de code parallèles
+## D022 — Sessions de l'agent de code parallèles
 - **Date :** 24/11/2026. **Statut :** remplacée par D060.
 - **Choix :** session « code » (src/, configs/, scripts/, tests/, docs/, README) et session « Kaggle » (kaggle/, lancements). Seule la session Kaggle lance des calculs. `git pull --rebase` avant chaque commit, un fichier par commit, jamais `git add .`, rien sans l'accord d'Amine.
 - **Pourquoi :** deux incidents (commits mélangés, versions Kaggle 7 et 8 lancées en même temps).
@@ -453,9 +453,21 @@ Une décision remplacée n'est pas effacée : elle passe en statut « remplacée
 | `scripts/run_e0.py` | `scripts/train/run_e0.py` |
 | `scripts/train.py` | `scripts/train/train.py` |
 
-## D060 — Une seule session l'agent de code, pour le code et Kaggle (remplace D022)
+## D060 — Une seule session de l'agent de code, pour le code et Kaggle (remplace D022)
 - **Date :** 17/12/2026. **Statut :** en vigueur ; demandée par Amine.
-- **Constat :** D022 (deux sessions parallèles, « code » et « Kaggle ») ne correspond plus à la pratique : depuis, une seule session l'agent de code fait à la fois le code et les lancements Kaggle.
-- **Choix :** une seule session l'agent de code. Elle touche tout le dépôt (src/, configs/, scripts/, tests/, docs/, README, kaggle/, notebooks/, demo/) et lance les calculs sur Kaggle, selon les règles 11 et 13 de consignes de l'agent.
+- **Constat :** D022 (deux sessions parallèles, « code » et « Kaggle ») ne correspond plus à la pratique : depuis, une seule session de l'agent de code fait à la fois le code et les lancements Kaggle.
+- **Choix :** une seule session de l'agent de code. Elle touche tout le dépôt (src/, configs/, scripts/, tests/, docs/, README, kaggle/, notebooks/, demo/) et lance les calculs sur Kaggle, selon les règles 11 et 13 de consignes de l'agent.
 - **Gardé de D022 :** `git pull --rebase` avant chaque commit, un fichier par commit, jamais `git add .`, rien sans l'accord d'Amine (ni commit, ni push, ni lancement Kaggle).
 - **Pourquoi :** les incidents qui avaient motivé D022 (commits mélangés, deux versions Kaggle lancées en même temps) venaient de deux sessions sur le même dépôt ; avec une seule session, ce risque disparaît, et les bonnes pratiques de commit restent.
+
+## D061 — Historique Git réécrit, outils d'assistance gardés hors du dépôt
+- **Date :** 17/12/2026. **Statut :** en vigueur ; demandée et validée par Amine (étape 0 : sauvegardes, recherche de secrets, essai à blanc).
+- **Choix :** les fichiers des outils d'assistance au développement (consignes, réglages, contexte, prompt du projet) sont retirés de TOUS les commits (git filter-repo) et gardés seulement sur le PC, ignorés par `.gitignore` ; les lignes de signature de ces outils sont retirées des messages de commit, et leurs mentions dans le texte des fichiers suivis sont remplacées (« l'agent de code », « l'assistant », « consignes de l'agent »). Désormais, aucun commit ni fichier suivi ne les cite.
+- **Chiffres :** 437 commits avant ; 426 après (tous réécrits, nouveaux hash) ; 11 commits supprimés car devenus vides (ils ne modifiaient que les consignes) ; 4 fichiers retirés de l'historique ; 492 mentions remplacées dans 145 versions de fichiers. Contrôle : aucune mention restante dans les fichiers de toutes les versions ni dans les messages.
+- **Traçabilité :** les hash ont changé ; la correspondance ancien → nouveau est dans [`docs/decisions/correspondance_commits.tsv`](correspondance_commits.tsv) (commit-map de git filter-repo, 437 lignes). Pour un commit supprimé (exemple : `efe8a1d`, commit d'E1 v2), la table donne le nouveau hash de son parent avec « code identique au parent ». Les hash cités par MLflow (tag `mlflow.source.git.commit`) et par les documents antérieurs sont les anciens : les retrouver dans cette table.
+- **Secrets :** recherche avant réécriture dans tous les fichiers de toutes les versions et dans les messages : aucun jeton Hugging Face, mot de passe DagsHub/MLflow, clé Kaggle ni contenu de secrets.env ou kaggle.json ; aucun audio ni fichier de dataset suivi (les manifests ne contiennent que des empreintes).
+- **Exception :** push forcé sur main autorisé par Amine pour cette seule opération ; la règle « jamais --force » reste valable ensuite.
+- **Retour en arrière :** sauvegardes hors du dépôt (miroir `git clone --mirror` et `git bundle --all` vérifié, ancien main `6b5f290`) ; restaurer = pousser en force l'ancien main depuis le miroir ou depuis un clone du bundle.
+- **Binôme :** remettre son clone à jour avec `git fetch origin` puis `git reset --hard origin/main` (après avoir mis de côté ses changements non poussés), ou faire un nouveau clone.
+- **Limites :** GitHub peut garder un temps les anciens commits accessibles par leur hash ; les anciens clones gardent l'ancien historique tant qu'ils ne sont pas remis à jour ; les anciennes versions des fichiers gardent des tournures maladroites issues du remplacement automatique (corrigées dans les fichiers actuels).
+- **Rejeté :** ne nettoyer que les commits futurs (les mentions restaient visibles dans l'historique public).
