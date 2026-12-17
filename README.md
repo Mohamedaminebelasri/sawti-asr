@@ -8,41 +8,44 @@ Projet d'initiation 4A, filière IA, ENSAM Meknès. Encadrants : Pr. Hosni, Pr. 
 
 **Documentation :** https://sawti-asr.readthedocs.io (adresse à confirmer après l'import sur Read the Docs ;
 sources dans `docs/`, configuration `mkdocs.yml`, construction locale : `pip install -r requirements-docs.txt` puis
-`mkdocs build --strict`, D062).
+`mkdocs build --strict`).
 
 ## Résultats (jeux de test, WER)
 
-Modèle « production » : **E4c** (Whisper-base + LoRA + augmentation douce, D055), choisi sur la validation (D025).
-Référence : E1 v2 (full fine-tuning). Le gain se lit par rapport à E1, avec son intervalle de confiance (D034).
+Modèle final : **E4c** (Whisper-base + LoRA + augmentation douce, décodage glouton), choisi sur la validation.
+Référence : **E1** (full fine-tuning, sans augmentation). Le gain se lit par rapport à E1, avec son intervalle de confiance à 95 %.
 
-| Jeu de test | E0 zero-shot | E1 v2 (glouton) | E4c (glouton) | E4c (faisceau 5, 225 jetons) | Gain E4c faisceau sur E1 v2 [IC 95 %] |
-|---|---|---|---|---|---|
-| Propre (DODa) | 1,336 | 0,481 | 0,390 | 0,364 | +24,3 % [+22,0 ; +26,8] |
-| Spontané (MoulSot) | 1,189 | 0,609 | 0,544 | 0,514 | +15,6 % [+14,0 ; +17,3] |
-| Code-switching | 1,405 | 0,619 | 0,564 | 0,541 | +12,6 % [+9,5 ; +16,3] |
-| Externe (Casablanca) | 1,461 | 0,741 | 0,705 | 0,655 | +11,5 % [+10,3 ; +13,1] |
-| Bruité 20 / 10 / 5 / 0 dB | 1,530 / 1,668 / 1,784 / 2,190 | 0,532 / 0,616 / 0,699 / 0,794 | 0,436 / 0,497 / 0,574 / 0,680 | 0,394 / 0,455 / 0,524 / 0,624 | +25,8 / +26,1 / +25,1 / +21,4 % |
+| Jeu de test | E0 zero-shot | E1 | E4c | Gain d'E4c sur E1 [IC 95 %] |
+|---|---|---|---|---|
+| Propre (DODa) | 1,336 | 0,481 | 0,390 | |
+| Spontané (MoulSot) | 1,189 | 0,609 | 0,544 | |
+| Code-switching | 1,405 | 0,619 | 0,564 | +8,8 % [+5,6 ; +12,8] |
+| Externe (Casablanca) | 1,461 | 0,741 | 0,705 | +4,8 % (IC non disponible) |
+| Bruité 20 dB | 1,530 | 0,532 | 0,436 | +18,0 % [+12,3 ; +22,2] |
+| Bruité 10 dB | 1,668 | 0,616 | 0,497 | +19,3 % [+17,2 ; +21,4] |
+| Bruité 5 dB | 1,784 | 0,699 | 0,574 | +18,0 % [+14,5 ; +21,5] |
+| Bruité 0 dB | 2,190 | 0,794 | 0,680 | +14,4 % [+11,2 ; +18,3] |
 
-Le gain sur E1 v2 mélange modèle et décodage (E1 v2 est en glouton). Sources, CER et détails :
-`docs/rapport/NOTES_RAPPORT.md` (sections E0, E1 v2, D055, D056) et `docs/suivi/ETAT.md`.
+Cases vides : gains non mesurés avec leur intervalle de confiance. Détails : la documentation (page « Modèle et résultats »)
+et le notebook `notebooks/resultats/sawti_resultats.ipynb`.
 
 ## Carte du dépôt
 
 | Dossier | Contenu |
 |---|---|
 | `src/sawti_asr/` | le code du paquet : données, augmentation, évaluation, entraînement, suivi MLflow, démo HITL |
-| `configs/` | réglages YAML : `base.yaml`, `data.yaml`, `hitl.yaml`, `augment/` (forte, douce), `experiments/` (E0 à E5) |
+| `configs/` | réglages YAML : `base.yaml`, `data.yaml`, `hitl.yaml`, `augment/` (forte, douce), `experiments/` (une config par expérience) |
 | `scripts/` | points d'entrée : `data/`, `train/`, `eval/`, `augment/`, `kaggle/`, `hitl/` |
 | `kaggle/` | lanceur Kaggle des expériences : `sawti_run.ipynb` + `kernel-metadata.json` |
-| `notebooks/` | `resultats/` (vitrine des résultats), `reproductibles/` (à venir, D046), `exploration/` (écoute, analyse, preview), `archive/` (présentation semaine 1) |
+| `notebooks/` | `resultats/` (vitrine des résultats), `reproductibles/` (à venir), `exploration/` (écoute, analyse, preview), `archive/` (présentation semaine 1) |
 | `demo/` | démo HITL : API FastAPI, interface Gradio, polices et Swagger UI en local |
 | `eval/` | empreintes versionnées des jeux d'évaluation (`manifests/`) et tableau de la démo (`hitl/`) |
 | `tests/` | tests rapides, sans GPU ni téléchargement : `pytest -q` |
-| `docs/` | index (`docs/README.md`), décisions, suivi (état, écoute), rapport |
+| `docs/` | documentation du site (MkDocs) ; suivi et rapport (documents de travail) |
 
 Non suivis par Git : `data/`, `models/`, `results/`, `demo_data/`, `checkpoints/`, `kaggle/output/`.
 
-## Pipeline de données (étapes 1 à 3, semaine 1)
+## Pipeline de données (étapes 1 à 3)
 
 | Étape | Script | Sortie |
 |---|---|---|
@@ -90,26 +93,19 @@ python scripts/train/run_e0.py --model openai/whisper-tiny --max-samples 50   # 
 python scripts/train/run_e0.py --model openai/whisper-base                    # E0 complet
 ```
 
-## Lancer une expérience sur Kaggle (E1 à E5)
+## Lancer une expérience sur Kaggle
 
-Les entraînements tournent sur Kaggle (GPU T4), jamais sur le PC (D045). Le lanceur clone `main` au démarrage.
+Les entraînements tournent sur Kaggle (GPU T4), jamais sur le PC. Le lanceur clone `main` au démarrage.
 
 ```bash
 python scripts/kaggle/make_kernel.py --slug sawti-run-e3b --exp configs/experiments/e3b_lora_lr5e-4.yaml
 python scripts/kaggle/kaggle_watch.py lancer --kernel <owner>/<slug> --kernel-dir kaggle/output/<slug> \
-    --state-dir kaggle/output/attente-<slug>       # file d'attente gérée selon D049
+    --state-dir kaggle/output/attente-<slug>       # envoi et suivi de la file d'attente Kaggle
 ```
-
-## À faire avant les vraies expériences
-
-- Remplir `doda.speaker_ranges`, `test_speakers` et `val_speakers` dans
-  `configs/data.yaml` à partir de la carte de DODa (sinon le split est aléatoire).
-- Vérifier le nom du split de test de MoulSot (`moulsot.test_split`).
-- Vérifier que Casablanca contient bien du latin (jeu code-switching).
 
 ## Démo HITL
 
-Transcription de la Darija avec relecture humaine (D058) : E4c (Whisper-base + LoRA, Model Registry
+Transcription de la Darija avec relecture humaine : E4c (Whisper-base + LoRA, Model Registry
 `sawti-whisper-base-e4c` v1), décodage **glouton** sur **CPU**, confiance par mot calibrée par
 température, alertes (boucle, longueur anormale, mot latin), base d'erreurs SQLite. Réglages :
 `configs/hitl.yaml`. Les jetons restent dans `secrets.env` hors du dépôt ; aucun audio ni modèle dans Git.
