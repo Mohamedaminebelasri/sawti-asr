@@ -1,6 +1,6 @@
-# Documentation du projet (MkDocs + Material), publiée sur Read the Docs (D062).
+# Documentation du projet (MkDocs + Material), publiée sur Read the Docs.
 # Construire en local : pip install -r requirements-docs.txt && mkdocs build --strict
-# Les documents de travail internes (docs/suivi/, docs/rapport/, docs/README.md) ne sont pas publiés.
+# Les documents de travail internes (docs/suivi/, docs/rapport/, docs/decisions/, docs/README.md) ne sont pas publiés.
 site_name: Sawti-ASR
 site_description: Pipeline ASR et MLOps pour la Darija marocaine et le code-switching français-arabe
 site_url: https://sawti-asr.readthedocs.io/
@@ -14,6 +14,7 @@ exclude_docs: |
   README.md
   suivi/
   rapport/
+  decisions/
 
 theme:
   name: material
@@ -100,14 +101,9 @@ validation:
 nav:
   - Accueil: index.md
   - Démarrage rapide: demarrage.md
-  - Projet:
-      - Architecture: architecture.md
-      - Données: donnees.md
-      - Augmentation: augmentation.md
-      - Modèle et entraînement: modele.md
-      - Expériences et résultats: resultats.md
-      - MLOps: mlops.md
-      - Démo HITL: hitl.md
+  - Données: donnees.md
+  - Modèle et résultats: modele.md
+  - Démo HITL: hitl.md
   - Référence du code:
       - reference/index.md
       - Données: reference/data.md
@@ -118,6 +114,3 @@ nav:
       - HITL: reference/hitl.md
       - Configuration: reference/config.md
       - Démo (API et interface): reference/demo.md
-  - Journal des décisions:
-      - Index: decisions/DECISIONS_INDEX.md
-      - Détail des décisions: decisions/DECISIONS.md
