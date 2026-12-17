@@ -25,7 +25,7 @@ Une ligne par décision du projet : numéro, titre court et statut. Le détail (
 | D019 | Défauts de données gardés et documentés | en vigueur |
 | D020 | Réglages de l'augmentation | en vigueur (complétée par D043) |
 | D021 | Infrastructure | en vigueur |
-| D022 | Sessions l'agent de code parallèles | remplacée par D060 |
+| D022 | Sessions de l'agent de code parallèles | remplacée par D060 |
 | D023 | Durée d'entraînement (early stopping) | en vigueur (patience modifiée par D047) |
 | D024 | Anti-répétition au décodage | en vigueur (non nécessaire : 0 boucle dans E1 v1) |
 | D025 | Sélection du modèle (validation, jamais le test) | en vigueur |
@@ -62,4 +62,5 @@ Une ligne par décision du projet : numéro, titre court et statut. Le détail (
 | D057 | On garde le français : D002 inchangée (Darija en arabe, français en latin) ; la faiblesse sur le français est une limite du projet, chiffrée dans le rapport | en vigueur |
 | D058 | Démo HITL : E4c glouton sur CPU, confiance calibrée (T = 0,982 ; ECE par mot 0,132 → 0,140, non améliorée), seuils 0,80 / 0,50, alertes boucle, longueur, latin ; FastAPI + Gradio + SQLite, avec ou sans Docker | en vigueur |
 | D059 | Réorganisation du dépôt : déplacements seulement (`git mv`), scripts par étape, configs/augment/, notebooks/, docs/ en decisions, suivi, rapport ; tableau ancien → nouveau chemin | en vigueur |
-| D060 | Une seule session l'agent de code, pour le code et les lancements Kaggle (remplace D022) ; gardé : pull --rebase avant chaque commit, un fichier par commit, jamais git add ., rien sans l'accord d'Amine | en vigueur |
+| D060 | Une seule session de l'agent de code, pour le code et les lancements Kaggle (remplace D022) ; gardé : pull --rebase avant chaque commit, un fichier par commit, jamais git add ., rien sans l'accord d'Amine | en vigueur |
+| D061 | Historique Git réécrit (git filter-repo) : outils d'assistance retirés de tous les commits et gardés hors du dépôt, messages nettoyés ; 426 commits, correspondance des hash dans `docs/decisions/correspondance_commits.tsv` ; push forcé autorisé pour cette seule opération | en vigueur |
